@@ -2389,6 +2389,127 @@ def aircraft_icon_points(x,y,size,track):
                                y+size*(-forward*math.cos(a)+side*math.sin(a)))]
 
 
+def aircraft_relative_position(lat,lon):
+    """Great-circle distance and compass bearing from the configured airport."""
+    p1,p2=math.radians(LAT),math.radians(lat)
+    dl=math.radians(lon-LON)
+    bearing=math.degrees(math.atan2(math.sin(dl)*math.cos(p2),
+        math.cos(p1)*math.sin(p2)-math.sin(p1)*math.cos(p2)*math.cos(dl)))%360
+    direction=("N","NE","E","SE","S","SW","W","NW")[int((bearing+22.5)//45)%8]
+    return direction,OBSERVATIONS.distance_nm(LAT,LON,lat,lon)
+
+
+def offmap_edge(view,w,h,lat,lon):
+    """Intersect the airport-to-aircraft ray with the visible map perimeter."""
+    x,y=map_xy(view,w,h,lat,lon)
+    ax,ay=map_xy(view,w,h,LAT,LON)
+    if not (0<ax<w and 0<ay<h):
+        # In a following view the airport itself may be outside the frame.
+        ax,ay=w/2,h/2
+    dx,dy=x-ax,y-ay
+    hits=[]
+    if dx>0:
+        hits.append(((w-ax)/dx,"E"))
+    elif dx<0:
+        hits.append((-ax/dx,"W"))
+    if dy>0:
+        hits.append(((h-ay)/dy,"S"))
+    elif dy<0:
+        hits.append((-ay/dy,"N"))
+    if not hits:
+        return None
+    t,side=min(hits)
+    return side,ax+dx*t,ay+dy*t
+
+
+def offmap_card_layout(w,h,edge,title,detail,fs,occupied):
+    """Find a compact pin card near its true edge, avoiding other map overlays.
+
+    Try the nearest free slot along that edge, then a few inward lanes.
+    On very small displays, shrink the card before giving up; the fleet
+    roster still includes every aircraft if no readable slot is available.
+    """
+    side,x,y=edge
+    vertical=side in ("E","W")
+    margin=4
+    for font in range(max(6,min(13,fs-1)),5,-1):
+        icon=max(19,2*font+4)
+        cw=math.ceil(max(len(title),len(detail))*font*.69)+icon+10
+        ch=2*font+13
+        if cw>w-2*margin or ch>h-2*margin:
+            continue
+        length=h if vertical else w
+        extent=ch if vertical else cw
+        ideal=max(margin,min(length-margin-extent,(y if vertical else x)-extent/2))
+        step=max(4,extent//4)
+        candidates={ideal,margin,length-margin-extent}
+        candidates.update(range(margin,max(margin,int(length-margin-extent))+1,step))
+        for lane in range(4):
+            for offset in sorted(candidates,key=lambda p:(abs(p-ideal),p)):
+                if vertical:
+                    left=margin+lane*(cw+4) if side=="W" else w-margin-cw-lane*(cw+4)
+                    box=(left,offset,left+cw,offset+ch)
+                else:
+                    top=margin+lane*(ch+4) if side=="N" else h-margin-ch-lane*(ch+4)
+                    box=(offset,top,offset+cw,top+ch)
+                if box[0]<margin or box[1]<margin or box[2]>w-margin or box[3]>h-margin:
+                    continue
+                if not any(box[0]<b[2]+3 and box[2]>b[0]-3 and box[1]<b[3]+3 and box[3]>b[1]-3 for b in occupied):
+                    return box,font,icon
+    return None
+
+
+def draw_offmap_aircraft(canvas,w,h,view,aircraft,fs,occupied,tag,holiday=None,mini=False):
+    """Draw off-screen contacts, not fabricated in-map locations or tracks."""
+    for ac in aircraft:
+        lat,lon=number(ac.get("lat"),-90,90),number(ac.get("lon"),-180,180)
+        if lat is None or lon is None:
+            continue
+        edge=offmap_edge(view,w,h,lat,lon)
+        if edge is None:
+            continue
+        direction,distance=aircraft_relative_position(lat,lon)
+        track=number(ac.get("track"),0,360)
+        track_text=f"{round(track)%360:03d}°" if track is not None else "---"
+        title=ac["reg"]+" · OFF MAP"
+        detail=f"{direction} {distance:.0f} NM | TRK {track_text}"
+        layout=offmap_card_layout(w,h,edge,title,detail,fs,occupied)
+        if layout is None and mini:
+            title=ac["reg"]+" OFF"
+            detail=f"{direction} {distance:.0f}NM {track_text}"
+            layout=offmap_card_layout(w,h,edge,title,detail,fs,occupied)
+        if layout is None:
+            continue
+        (x1,y1,x2,y2),font,icon=layout
+        occupied.append((x1,y1,x2,y2))
+        # The orange edge chevron identifies the direction out of the map;
+        # the little aircraft silhouette is independently rotated to track.
+        orange="#ffb13b"
+        canvas.create_rectangle(x1,y1,x2,y2,fill="#172630",outline=orange,width=1.5,tags=tag)
+        cx,cy=x1+icon/2+3,(y1+y2)/2
+        size=max(5,min(9,font*.72))
+        if track is None:
+            canvas.create_oval(cx-size/2,cy-size/2,cx+size/2,cy+size/2,fill=orange,outline="",tags=tag)
+        elif holiday:
+            holiday.draw_sleigh(canvas,cx,cy,size,track,tag)
+        else:
+            canvas.create_polygon(*aircraft_icon_points(cx,cy,size,track),fill=orange,outline="#483a21",width=1,tags=tag)
+        side=edge[0]
+        mx,my=(x1+x2)/2,(y1+y2)/2
+        # Outward triangle points away from the map even if the card had
+        # to shift along its side to avoid another pin, menu or roster.
+        points={"N":(mx,y1-3,mx-4,y1+4,mx+4,y1+4),
+                "S":(mx,y2+3,mx-4,y2-4,mx+4,y2-4),
+                "W":(x1-3,my,x1+4,my-4,x1+4,my+4),
+                "E":(x2+3,my,x2-4,my-4,x2-4,my+4)}[side]
+        canvas.create_polygon(*points,fill=orange,outline="",tags=tag)
+        text_x=x1+icon+5
+        canvas.create_text(text_x,y1+3,text=title,anchor="nw",fill=orange,
+                           font=("DejaVu Sans",-font,"bold"),tags=tag)
+        canvas.create_text(text_x,y1+font+7,text=detail,anchor="nw",fill="#f3f7fa",
+                           font=("DejaVu Sans",-font,"normal"),tags=tag)
+
+
 def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, available, brightness=1.0, overlay=PracticeOverlay(), show_landmark_labels=True, following=None, rain_radar=None, radar_image_available=True, christmas=False, fallback=None):
     """Original, map-first aviation layout. All aircraft data are fresh reports."""
     canvas = DimDrawing(canvas,brightness)
@@ -2501,12 +2622,14 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
     # Keep aircraft symbols and labels inside the fixed viewport.
     symbols = []
     off_map = set()
+    offscreen = []
     for i, ac in enumerate(aircraft,1):
-        if ac["lat"] is None:
+        if ac["lat"] is None or ac["lon"] is None:
             continue
         x,y=map_xy(view,w,h,ac["lat"],ac["lon"])
         if not (0<=x<w and 0<=y<h):
             off_map.add(ac["reg"])
+            offscreen.append(ac)
             continue
         symbols.append((i, ac, x, y))
     for i, ac, x, y in symbols:
@@ -2521,6 +2644,7 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
         else:
             coords = aircraft_icon_points(x,y,size,track)
             canvas.create_polygon(*coords,fill="#ffb13b",outline="#483a21",width=1.4,tags=tag)
+        occupied.append((x-size-2,y-size-2,x+size+2,y+size+2))
         label = ac["reg"]
         if not mini:
             label += f"  {ac['altitude']:,.0f} ft"
@@ -2557,7 +2681,9 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
         roster_h=(rows+1)*row_h+pad*2
         # Preserve the map's centre; roster floats over the lower left.
         x0,y0=pad,max(pad,h-roster_h-32)
-        card(x0,y0,min(w-pad,x0+roster_w),y0+roster_h)
+        roster_box=(x0,y0,min(w-pad,x0+roster_w),y0+roster_h)
+        occupied.append(roster_box)
+        card(*roster_box)
         txt(x0+pad,y0+pad,"TRACKED AIRCRAFT",row_fs,bold=True,color=accent)
         for i, ac in enumerate(aircraft):
             col,row=divmod(i,rows)
@@ -2565,7 +2691,7 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
             detail = f"{ac['reg']}  {ac['altitude']:,.0f} ft  {speed}"
             if col_w<165:
                 detail=ac["reg"]+(f"  {ac['altitude']:.0f}'" if col_w>=95 else "")
-            if ac["lat"] is None:
+            if ac["lat"] is None or ac["lon"] is None:
                 detail=ac["reg"]+"  no position"
             elif ac["reg"] in off_map:
                 detail=ac["reg"]+"  outside map"
@@ -2592,14 +2718,19 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
     afs=max(5,min(afs,int((w-6)/(longest*.59))))
     ah=(afs+2)*len(attribution.splitlines())+6
     aw=min(w,max(1,longest*afs*.59+10))
+    occupied.append((w-aw,h-ah,w,h))
     card(w-aw,h-ah,w,h)
     txt(w-3,h-3,attribution,afs,anchor="se")
     if not complete:
         text="Map loading / unavailable" if w>170 else "Map loading"
         status_size=max(6,min(fs-2,int((w-2*pad)/(len(text)*.61))))
         bx=max(0,w-pad-len(text)*status_size*.65-6)
-        card(bx,h-ah-status_size-10,w-pad,h-ah-3)
+        loading_box=(bx,h-ah-status_size-10,w-pad,h-ah-3)
+        occupied.append(loading_box)
+        card(*loading_box)
         txt(w-pad-3,h-ah-5,text,status_size,anchor="se",bold=True)
+    # Pins avoid the roster, attribution, weather-source star and other cards.
+    draw_offmap_aircraft(canvas,w,h,view,offscreen,fs,occupied,tag,holiday,mini)
 
 
 class AircraftMap:

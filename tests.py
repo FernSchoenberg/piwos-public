@@ -477,6 +477,49 @@ def run_tests():
         assert AIRPORT_ID not in mock.texts and mock.orange_markers == 0
         assert not any("outside map" in line for line in mock.texts)
         assert map_tiles(dv,width,height)
+    # Off-screen aircraft pins preserve geographic bearing independently
+    # of the airplane's reported track; no zoom change or invented position.
+    pin_view=(12,*mercator(LAT,LON))
+    for lat,lon,direction in ((LAT+1,LON,"N"),(LAT-1,LON,"S"),(LAT,LON+1,"E"),(LAT,LON-1,"W")):
+        assert aircraft_relative_position(lat,lon)[0]==direction
+        side,px,py=offmap_edge(pin_view,640,480,lat,lon)
+        assert side==direction and -1e-6<=px<=640+1e-6 and -1e-6<=py<=480+1e-6
+        if side in ("N","S"):
+            assert abs(py-(0 if side=="N" else 480))<1e-6
+        else:
+            assert abs(px-(0 if side=="W" else 640))<1e-6
+    direction,distance=aircraft_relative_position(LAT+1,LON)
+    assert direction=="N" and 59.9<distance<60.1
+    north=dict(flights[0],lat=LAT+1,lon=LON,track=270)
+    second_north=dict(flights[1],lat=LAT+1.2,lon=LON+.05,track=None)
+    no_position=dict(flights[0],reg="N10009",lat=None,lon=None,track=90)
+    no_track_location=dict(flights[0],reg="N10010",lat=LAT,lon=LON-1,track=None)
+    for width,height,mini in ((1280,720,False),(320,320,True),(640,480,False)):
+        mock=MapCanvas()
+        map_overlays(mock,width,height,[north,second_north,no_position,no_track_location],pin_view,stamp,
+                     True,mini,True,True,overlay=overlay)
+        assert north["reg"]+" · OFF MAP" in mock.texts
+        assert "N 60 NM | TRK 270°" in mock.texts
+        assert second_north["reg"]+" · OFF MAP" in mock.texts
+        assert any("TRK ---" in text for text in mock.texts)
+        assert not any("N10009" in text and "OFF MAP" in text for text in mock.texts)
+        # All pins can coexist without covering reserved cards.
+        occupied=[(0,0,width*.3,height*.15),(0,height*.78,width*.3,height)]
+        initial=list(occupied)
+        draw_offmap_aircraft(mock,width,height,pin_view,[north,second_north],12,occupied,"pins",mini=mini)
+        assert len(occupied)==len(initial)+2
+        for box in occupied[len(initial):]:
+            assert box[0]>=0 and box[1]>=0 and box[2]<=width and box[3]<=height
+        for i,a in enumerate(occupied[len(initial):],len(initial)):
+            assert not any(a[0]<b[2] and a[2]>b[0] and a[1]<b[3] and a[3]>b[1] for b in occupied[:i])
+        on_map=dict(north,lat=LAT,lon=LON)
+        mock=MapCanvas()
+        map_overlays(mock,width,height,[on_map],pin_view,stamp,True,mini,True,True,overlay=overlay)
+        assert not any("OFF MAP" in text for text in mock.texts)
+    # A 360-degree reported ground track displays as 000, not unavailable.
+    mock=MapCanvas()
+    draw_offmap_aircraft(mock,640,480,pin_view,[dict(north,track=360)],12,[],"pins")
+    assert "N 60 NM | TRK 000°" in mock.texts
     for width,height,mini in ((1280,720,False),(320,320,True),(2560,1440,False)):
         weather_view=map_view(overlay,width,height,mini)
         for group in ([],flights):

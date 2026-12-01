@@ -170,6 +170,12 @@ aircraft queries. The watched aircraft's **fresh airborne** reports from adsb.fi
 and radar every 15 seconds by default; precipitation can also trigger rotation. Empty/grounded lists
 remain on weather. A feed failure or stale report is labeled unavailable, not proof aircraft are grounded.
 Aircraft reports and destinations are not guaranteed, and may be outside the viewport.
+On the radar and mini map, fresh off-screen aircraft with valid positions receive orange edge
+pins showing registration, compass direction and distance in nautical miles from your configured
+airport, and the aircraft's reported true ground track (TRK). The chevron points outward toward
+the aircraft's location; its aircraft icon separately rotates to the reported ground track.
+Unknown track is shown as unavailable. These pins do not change map zoom or invent positions;
+on crowded or small displays a pin may not fit, but the full radar roster still lists the aircraft.
 
 - To display your own practice areas and landmarks, save a KML file as
   `~/.config/piwos-public/overlay.kml`. Standard KML polygon outer boundaries and point placemarks
