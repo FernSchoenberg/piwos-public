@@ -1,0 +1,13 @@
+{
+  "icao": "KZZZ",
+  "name": "Your Airport",
+  "latitude": 40.0,
+  "longitude": -75.0,
+  "elevation_m": null,
+  "timezone": "America/New_York",
+  "awos_url": "",
+  "observation_max_age_minutes": 75,
+  "aircraft_file": "aircraft.txt",
+  "overlay_file": "overlay.kml",
+  "airport_layout_file": null
+}
