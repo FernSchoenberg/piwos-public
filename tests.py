@@ -1099,7 +1099,7 @@ def run_tests():
     assert config["latitude"]==51.2 and CONFIG["icao"]=="KZZZ"
     for update in (dict(latitude=91),dict(longitude=-181),dict(icao="bad station"),
                    dict(timezone="Invalid/Zone"),dict(awos_url="file:///tmp/airport"),
-                   dict(observation_max_age_minutes=500)):
+                   dict(observation_max_age_minutes=500),dict(nearby_max_distance_nm=-1),dict(nearby_max_distance_nm=201),dict(nearby_max_distance_nm=True)):
         try:
             config_module.validate_config(dict(alternate,**update))
         except ValueError:
@@ -1176,6 +1176,63 @@ def run_tests():
         return json.dumps([{"rawOb":clear}]).encode()
     _,cv=OBSERVATIONS.fetch_observation(online_config,clock,fallback_get)
     assert cv["source"]=="AWC METAR" and len(calls)==2 and "ids=KZZZ" in calls[-1]
+    # Geographic fallback: nearest fresh, station-verified report regardless
+    # of API order, with local weather and same-station reports still winning.
+    import gzip
+    def row(station,lat,lon,raw=None,iso="2026-12-01T00:00:00Z"):
+        raw=raw or f"{station} 010000Z 32015G24KT 2SM -SN BKN008 OVC015 M02/M04 A2992"
+        return f"<METAR><station_id>{station}</station_id><latitude>{lat}</latitude><longitude>{lon}</longitude><raw_text>{raw}</raw_text><observation_time>{iso}</observation_time></METAR>"
+    def cache(*rows):
+        return gzip.compress(("<response><data>"+"".join(rows)+"</data></response>").encode())
+    data=cache(row("KAAA",40.35,-75),row("KZZZ",40,-75),
+               row("KBBB",40.1,-75),row("KCCC",40.02,-75,"KCCC 302000Z 00000KT 10SM CLR 01/00 A3001","2026-11-30T20:00:00Z"),
+               row("KDDD",40.01,-75,"KYYY 010000Z 00000KT 10SM CLR 01/00 A3001"))
+    stamp,near=OBSERVATIONS.fetch_nearest_observation(CONFIG,clock,get=lambda url:data)
+    assert near["nearby_station"]=="KBBB" and 5<near["nearby_distance_nm"]<7
+    backup=Feed(Sample(stamp,near),clock,"OK")
+    unavailable=Feed(None,clock,"No data")
+    assert needs_nearby(unavailable,unavailable,unavailable,clock)
+    assert not needs_nearby(unavailable,unavailable,Feed(),clock)
+    assert not needs_nearby(unavailable,unavailable,observed,clock)
+    assert not needs_nearby(r,m,unavailable,clock)
+    cat,body,footer=report(unavailable,unavailable,clock,observed=unavailable,nearby=backup)
+    assert cat=="IFR" and "320° @ 15 knots G24" in body and "800 ft AGL" in body
+    assert "FLIGHT CATEGORY AT KBBB, NOT KZZZ" in footer and "6.0 NM away" in footer
+    assert "Weather last updated: 10 min ago" in footer
+    selected=selected_weather(unavailable,unavailable,clock,observed=unavailable,nearby=backup)
+    assert selected[1]["weather_code"]==71 and selected[6]
+    assert selected_weather(r,m,clock,observed=unavailable,nearby=backup)[1].get("nearby_station") is None
+    assert selected_weather(unavailable,unavailable,clock,observed=observed,nearby=backup)[1]["source"]=="Airport online AWOS"
+    assert selected_weather(unavailable,unavailable,clock+dt.timedelta(hours=2),nearby=backup)[0]=="UNKNOWN"
+    assert report(unavailable,unavailable,clock,demo=True,nearby=backup)[0]=="UNKNOWN"
+    assert not fresh_nearby(Feed(Sample(stamp,{**near,"nearby_distance_nm":501}),clock,"OK"),clock)
+    mark=fallback_marker(selected[1])
+    assert mark==("KBBB",40.1,-75.)
+    normal=map_view(PracticeOverlay(),640,480)
+    fitted=fallback_overview(normal,PracticeOverlay(),640,480,False,mark)
+    x,y=map_xy(fitted,640,480,*mark[1:])
+    assert 0<x<640 and 0<y<480
+    mock=MapCanvas()
+    map_overlays(mock,640,480,[],fitted,clock,True,False,True,True,fallback=mark)
+    assert "KBBB WX" in mock.texts
+    mock=MapCanvas()
+    far_view=(14,*mercator(34,-118))
+    map_overlays(mock,640,480,[],far_view,clock,True,False,True,True,fallback=mark)
+    assert "KBBB OFF MAP" in mock.texts
+    mock=MapCanvas()
+    map_overlays(mock,640,480,[],normal,clock,True,False,True,True)
+    assert not any("KBBB" in item for item in mock.texts)
+    for bad in (cache(row("KZZZ",40,-75)),cache(row("KAAA",42,-75)),b"bad gzip",cache(row("KAAA",40.01,-75,iso="2026-11-01T00:00:00Z"))):
+        try:
+            OBSERVATIONS.nearest_observation(bad,CONFIG,clock)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("Invalid nearby cache accepted")
+    across=dict(CONFIG,icao="NZXX",latitude=0,longitude=179.99)
+    _,other=OBSERVATIONS.nearest_observation(cache(row("NZYY",0,-179.99),row("NZAA",0,179.9)),across,clock)
+    assert other["nearby_station"]=="NZYY" and other["nearby_distance_nm"]<2
+    assert config_module.validate_config(dict(alternate,nearby_max_distance_nm=0))["nearby_max_distance_nm"]==0
     print("All offline tests passed.")
 
 

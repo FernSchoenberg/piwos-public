@@ -132,6 +132,8 @@ RELAY_MAX_AGE_MIN = 30
 RELAY_URL = "https://atisrelay.com/api/atis_relay_airport?" + urllib.parse.urlencode({"icao":AIRPORT_ID})
 RELAY_KEY_FILE = Path.home() / ".config" / "piwos-public" / "atis-relay.key"
 MAX_AGE_MIN = 60
+NEARBY_CHECK_SECONDS = 300
+NEARBY_MIN_REFRESH_SECONDS = 60
 MIN_GUST_SPEED_KT = 14  # Minimum absolute peak gust speed to display.
 HTTP_TIMEOUT = 20
 ADSB_SECONDS = 10
@@ -2002,11 +2004,12 @@ def load_practice_overlay(path=PRACTICE_AREAS_FILE):
         return PracticeOverlay()
 
 
-def map_view(overlay, w, h, mini=False):
+def map_view(overlay, w, h, mini=False, extra_points=()):
     """Fixed, north-up view of the airport and all KML features, independent of aircraft."""
     points = [mercator(LAT,LON)]
     points.extend(mercator(lat,lon) for _,ring in overlay.polygons for lat,lon in ring)
     points.extend(mercator(lat,lon) for _,(lat,lon) in overlay.points)
+    points.extend(mercator(lat,lon) for lat,lon in extra_points)
     xmin, xmax = min(p[0] for p in points), max(p[0] for p in points)
     ymin, ymax = min(p[1] for p in points), max(p[1] for p in points)
     # Fixed margins retain all KML features and leave room for controls.
@@ -2057,6 +2060,59 @@ def map_xy(view, w, h, lat, lon):
     x, y = mercator(lat, lon)
     scale = TILE_SIZE * 2**z
     return w/2+(x-cx)*scale, h/2+(y-cy)*scale
+
+
+def fallback_marker(values):
+    """Map position for the airport actually supplying displayed weather."""
+    station=values.get("nearby_station")
+    lat=number(values.get("nearby_lat"),-90,90)
+    lon=number(values.get("nearby_lon"),-180,180)
+    if station and lat is not None and lon is not None:
+        return station,lat,lon
+    return None
+
+
+def fallback_overview(view, overlay, w, h, mini, fallback):
+    if fallback is None:
+        return view
+    _,lat,lon=fallback
+    x,y=map_xy(view,w,h,lat,lon)
+    # Expand an overview only when the fallback is outside its usable area.
+    if .08*w<=x<=.92*w and .15*h<=y<=.88*h:
+        return view
+    return map_view(overlay,w,h,mini,extra_points=((lat,lon),))
+
+
+def draw_fallback_marker(canvas,w,h,view,fallback,fs,mini,tag):
+    """Star at the actual location; a labeled edge notice if following off-map."""
+    if fallback is None:
+        return None
+    station,lat,lon=fallback
+    x,y=map_xy(view,w,h,lat,lon)
+    size=max(8,min(18,fs+2))
+    color="#ffe35b"
+    on_map=size<=x<=w-size and size<=y<=h-size
+    if not on_map:
+        # Preserve single-aircraft following rather than fake a map position.
+        margin=size+4
+        x=max(margin,min(w-margin,x))
+        y=max(margin,min(h-margin,y))
+    points=[]
+    for i in range(10):
+        a=-math.pi/2+i*math.pi/5
+        r=size if i%2==0 else size*.43
+        points.extend((x+r*math.cos(a),y+r*math.sin(a)))
+    canvas.create_polygon(*points,fill=color,outline="#25313e",width=2,tags=tag)
+    label=station+(" OFF MAP" if not on_map else " WX")
+    label_width=len(label)*max(6,fs-1)*.65+8
+    label_x=x+size+4 if x+size+4+label_width<=w-2 else x-size-4-label_width
+    label_x=max(2,min(w-label_width-2,label_x))
+    label_y=max(2,min(h-fs-8,y-size))
+    canvas.create_rectangle(label_x,label_y,label_x+label_width,label_y+fs+6,
+                            fill="#172630",outline="#ffe35b",tags=tag)
+    canvas.create_text(label_x+4,label_y+3,text=label,anchor="nw",fill="#ffe35b",
+                       font=("DejaVu Sans",-max(6,fs-1),"bold"),tags=tag)
+    return min(x-size,label_x),min(y-size,label_y),max(x+size,label_x+label_width),max(y+size,label_y+fs+6)
 
 
 def radar_layer_png(frame,view,w,h,brightness=1.0):
@@ -2333,7 +2389,7 @@ def aircraft_icon_points(x,y,size,track):
                                y+size*(-forward*math.cos(a)+side*math.sin(a)))]
 
 
-def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, available, brightness=1.0, overlay=PracticeOverlay(), show_landmark_labels=True, following=None, rain_radar=None, radar_image_available=True, christmas=False):
+def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, available, brightness=1.0, overlay=PracticeOverlay(), show_landmark_labels=True, following=None, rain_radar=None, radar_image_available=True, christmas=False, fallback=None):
     """Original, map-first aviation layout. All aircraft data are fresh reports."""
     canvas = DimDrawing(canvas,brightness)
     tag = "map_overlay"
@@ -2439,6 +2495,9 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
             canvas.create_line(*airport_coords(ends),fill="#153649",width=(1.9-i*.3) if not mini else (1.5-i*.3),
                                capstyle="butt",tags=tag)
         txt(label_x,label_y,airport_label,airport_fs,color="#f3f7fa" if dark else "#153649",bold=True)
+    marker_box=draw_fallback_marker(canvas,w,h,view,fallback,fs,mini,tag)
+    if marker_box is not None:
+        occupied.append(marker_box)
     # Keep aircraft symbols and labels inside the fixed viewport.
     symbols = []
     off_map = set()
@@ -2597,7 +2656,7 @@ class AircraftMap:
             self.canvas.place(x=bounds[0], y=bounds[1], width=w, height=h)
             self.bounds = bounds
 
-    def render(self, x, y, w, h, aircraft, now, dark, mini=False, brightness=1.0, show_landmark_labels=True, rain_radar=None, reveal=True, christmas=False):
+    def render(self, x, y, w, h, aircraft, now, dark, mini=False, brightness=1.0, show_landmark_labels=True, rain_radar=None, reveal=True, christmas=False, fallback=None):
         w,h = max(1,int(w)),max(1,int(h))
         if w<36 or h<36:
             self.hide()
@@ -2625,6 +2684,8 @@ class AircraftMap:
             view,following=self.view,None
         else:
             rain_radar=None
+        if not following:
+            view=fallback_overview(view,self.overlay,w,h,mini,fallback)
         visible=map_tiles(view,w,h)
         if brightness != self.brightness or dark != self.map_dark:
             self.brightness = brightness
@@ -2737,14 +2798,14 @@ class AircraftMap:
             self.rain_images.clear()
             self.rain_context=None
         overlay_key=(view,w,h,dark,mini,complete,available,brightness,
-                     show_landmark_labels,following,christmas,
+                     show_landmark_labels,following,christmas,fallback,
                      tuple(tuple(sorted(ac.items())) for ac in aircraft),
                      shown.valid if shown else None,rain_radar_age_text(shown,now),
                      self.rain_image is not None)
         if overlay_key!=self.overlay_key:
             map_overlays(self.canvas,w,h,aircraft,view,now,dark,mini,complete,available,brightness,self.overlay,
                          show_landmark_labels,following=following,rain_radar=shown,
-                         radar_image_available=self.rain_image is not None,christmas=christmas)
+                         radar_image_available=self.rain_image is not None,christmas=christmas,fallback=fallback)
             self.overlay_key=overlay_key
         # The canvas is still underneath the weather until all items have
         # been created and its geometry applied. No blank intermediate page.
@@ -3131,6 +3192,94 @@ def preferred_state(rtma, meteo, observed, now):
     return display_state(rtma,meteo,now)
 
 
+def local_weather_available(category, values):
+    """Use nearby METARs only if local core weather is incomplete or stale."""
+    return category != "UNKNOWN" and all(
+        values.get(key) is not None
+        for key in ("wind_speed", "vis", "ceiling", "temp", "dew", "altimeter", "weather_code")
+    )
+
+
+def fresh_nearby(feed,now):
+    if not fresh_observation(feed,now) or not CONFIG["nearby_max_distance_nm"]:
+        return False
+    values=feed.sample.values
+    distance=number(values.get("nearby_distance_nm"),0,CONFIG["nearby_max_distance_nm"])
+    return (values.get("nearby_station") not in (None,AIRPORT_ID)
+            and distance is not None and fallback_marker(values) is not None)
+
+
+def needs_nearby(rtma,meteo,observed,now):
+    if not CONFIG["nearby_max_distance_nm"] or fresh_observation(observed,now):
+        return False
+    # Give the local airport's online worker its first chance before
+    # downloading a regional fallback, even on startup.
+    if observed is not None and observed.checked is None:
+        return False
+    cat,values,_,_=display_state(rtma,meteo,now)
+    return not local_weather_available(cat,values)
+
+
+def selected_weather(rtma,meteo,now,relay=None,observed=None,nearby=None,demo=False):
+    direct=not demo and fresh_observation(observed,now)
+    cat,values,updated,checked=preferred_state(rtma,meteo,observed if not demo else None,now)
+    relay_line,relay_used="",False
+    if not demo:
+        for feed in (observed,relay,nearby):
+            if feed is not None and feed.checked is not None:
+                checked=max((t for t in (checked,feed.checked) if t),default=None)
+        if not direct:
+            values,relay_line,relay_used=relay_crosscheck(relay,values,cat,now)
+            if relay_used:
+                updated=max((t for t in (updated,relay.sample.valid) if t),default=None)
+            if needs_nearby(rtma,meteo,observed,now) and not local_weather_available(cat,values) and fresh_nearby(nearby,now):
+                sample=nearby.sample
+                values=dict(sample.values,is_day=int(sun_elevation(now)>-.833))
+                cat=flight_category(values.get("ceiling"),values.get("category_vis",values.get("vis")))
+                updated,relay_used,direct=sample.valid,False,True
+                relay_line="ATIS Relay: not used; nearby METAR fallback"
+    return cat,values,updated,checked,relay_line,relay_used,direct
+
+
+def fetch_nearby():
+    stamp,values=OBSERVATIONS.fetch_nearest_observation(CONFIG,now_utc())
+    return Sample(stamp,values)
+
+
+def nearby_worker(out, stop, needed, refresh):
+    """Poll only during a local outage; keep an explicitly age-limited cache."""
+    sample = None
+    next_poll = earliest = 0.0
+    while not stop.is_set():
+        if not needed.is_set():
+            refresh.clear()
+            stop.wait(1)
+            continue
+        tick = time.monotonic()
+        if tick < next_poll and not (refresh.is_set() and tick >= earliest):
+            stop.wait(1)
+            continue
+        refresh.clear()
+        delay = NEARBY_CHECK_SECONDS
+        try:
+            new = fetch_nearby()
+            if sample is None or new.valid >= sample.valid or new.values["nearby_station"] != sample.values["nearby_station"]:
+                sample = new
+            status = "OK"
+        except urllib.error.HTTPError as exc:
+            status = f"HTTP {exc.code}; retrying"
+            if exc.code == 429:
+                try:
+                    delay = max(delay, int(exc.headers.get("Retry-After", "300")))
+                except (TypeError, ValueError):
+                    pass
+        except (OSError, ValueError):
+            status = "No fresh nearby METAR"
+        out.put(("nearby", Feed(sample, now_utc(), status)))
+        next_poll = time.monotonic() + delay
+        earliest = time.monotonic() + (delay if delay > NEARBY_CHECK_SECONDS or status.startswith("HTTP 429") else NEARBY_MIN_REFRESH_SECONDS)
+
+
 def online_worker(out,stop,refresh=None):
     sample=None
     failures=0
@@ -3148,19 +3297,10 @@ def online_worker(out,stop,refresh=None):
         wait_for_refresh(stop,refresh,delay,delay)
 
 
-def report(rtma, meteo, now, demo=False, rounded=True, relay=None, repo_updated=None, internet=None, observed=None):
-    direct=not demo and fresh_observation(observed,now)
-    cat, v, updated, checked = preferred_state(rtma, meteo, observed if not demo else None, now)
-    if observed and observed.checked:
-        checked=max((t for t in (checked,observed.checked) if t),default=None)
-    relay_line = ""
-    relay_used = False
-    if not demo and not direct:
-        v, relay_line, relay_used = relay_crosscheck(relay, v, cat, now)
-        if relay_used:
-            updated = max((t for t in (updated, relay.sample.valid) if t), default=None)
-        if relay is not None and relay.checked is not None:
-            checked = max((t for t in (checked, relay.checked) if t), default=None)
+def report(rtma, meteo, now, demo=False, rounded=True, relay=None, repo_updated=None, internet=None, observed=None, nearby=None, selected=None):
+    cat,v,updated,checked,relay_line,relay_used,direct=(
+        selected if selected is not None else selected_weather(rtma,meteo,now,relay,observed,nearby,demo))
+    station=v.get("nearby_station")
     d, sp, g = v["wind_dir"], v["wind_speed"], v["gust"]
     if sp is None:
         wind = "--"
@@ -3184,10 +3324,13 @@ def report(rtma, meteo, now, demo=False, rounded=True, relay=None, repo_updated=
         ceiling = f"Clear below {c:,.0f}"
     else:
         ceiling = f"{c:,.0f} ft AGL"
+    visibility=rounded_reading(v["vis"]," SM",rounded)
+    if direct and v.get("visibility_prefix") and v["vis"] is not None:
+        visibility=v["visibility_prefix"]+f"{v['vis']:.3g} SM"
     # AWOS-style order, with supplementary cloud-cover percentage alongside sky.
     rows = [
         ("WIND", wind),
-        ("VISIBILITY", v.get("visibility_prefix","") + rounded_reading(v["vis"], " SM", rounded)),
+        ("VISIBILITY", visibility),
         ("PRESENT WEATHER", weather),
         ("CEILING" if relay_used or direct else "CEILING (EST.)", ceiling),
         ("CLOUD COVER (EST.)" if direct else "CLOUD COVER", printable(v["cloud"], ".0f", "%")),
@@ -3210,6 +3353,10 @@ def report(rtma, meteo, now, demo=False, rounded=True, relay=None, repo_updated=
     footer.append("Internet: " + (internet.status if internet else ("Demo" if demo else "Checking...")))
     if demo:
         footer.append("DEMO - simulated weather")
+    elif station:
+        footer.append(f"{station} METAR {updated:%H%M}Z · {v['nearby_distance_nm']:.1f} NM away")
+        if nearby is not None and nearby.status!="OK":
+            footer.append("Nearby METAR: cached observation")
     elif cat == "UNKNOWN":
         footer.append("Category unavailable / stale")
     elif rtma.status != "OK" and not direct:
@@ -3218,13 +3365,18 @@ def report(rtma, meteo, now, demo=False, rounded=True, relay=None, repo_updated=
         footer.append("Open-Meteo: " + meteo.status)
     if rtma.status != "OK" and cat == "UNKNOWN" and not demo:
         footer.append("NOAA: " + rtma.status)
-    footer.append("NOAA RTMA / Open-Meteo (CC BY 4.0)")
+    footer.append("NOAA Aviation Weather Center / METAR" if station else "NOAA RTMA / Open-Meteo (CC BY 4.0)")
     if observed is not None and not demo:
-        footer.append((v["source"]+" · "+updated.strftime("%H:%MZ")) if direct else "Online AWOS/METAR: stale or unavailable" if observed.sample else "Online AWOS/METAR: "+observed.status)
+        footer.append((v["source"]+" · "+updated.strftime("%H:%MZ")) if direct and not station else
+                      "Local AWOS/METAR: stale or unavailable" if observed.sample else "Local AWOS/METAR: "+observed.status)
+    if not demo and not direct and needs_nearby(rtma,meteo,observed,now) and nearby is not None:
+        footer.append("Nearby METAR: "+(nearby.status if nearby.status!="OK" else "unavailable / stale"))
     if relay_line:
         footer.append(relay_line)
     footer.append("Wind direction referenced to true north")
-    footer.append("AIRPORT OBSERVATION · VERIFY OFFICIAL BRIEFING" if direct else "RELAY + MODEL - NOT AN OFFICIAL METAR" if relay_used else "ESTIMATES - NOT AN OFFICIAL METAR")
+    footer.append(f"FLIGHT CATEGORY AT {station}, NOT {AIRPORT_ID}" if station else
+                  "AIRPORT OBSERVATION · VERIFY OFFICIAL BRIEFING" if direct else
+                  "RELAY + MODEL - NOT AN OFFICIAL METAR" if relay_used else "ESTIMATES - NOT AN OFFICIAL METAR")
     return cat, body, "\n".join(footer)
 
 def demo_feeds(category, now):
@@ -3805,7 +3957,8 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
     events = queue.Queue()
     stop = threading.Event()
     aircraft_map = AircraftMap(map_canvas, tk, stop, canvas)
-    feeds = {"observed":Feed(), "rtma": Feed(), "meteo": Feed(), "relay": None, "internet": None, "adsb": Feed(), "destinations":None, "relay_transcript": Feed(), "lightning": Feed(), "rain_radar": Feed()}
+    nearby_needed=threading.Event()
+    feeds = {"observed":Feed(), "nearby":Feed(), "rtma": Feed(), "meteo": Feed(), "relay": None, "internet": None, "adsb": Feed(), "destinations":None, "relay_transcript": Feed(), "lightning": Feed(), "rain_radar": Feed()}
     destination_inbox = None
     ground_times = {}
     cycle_start = None
@@ -3815,6 +3968,8 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
         feeds["rtma"], feeds["meteo"] = demo_feeds(demo, now_utc())
     else:
         threading.Thread(target=online_worker,args=(events,stop,refresh_events["observed"]),daemon=True).start()
+        if CONFIG["nearby_max_distance_nm"]:
+            threading.Thread(target=nearby_worker,args=(events,stop,nearby_needed,refresh_events["nearby"]),daemon=True).start()
         threading.Thread(target=adsb_worker, args=(events, stop, refresh_events["adsb"]), daemon=True).start()
         threading.Thread(target=meteo_worker, args=(events, stop, refresh_events["meteo"]), daemon=True).start()
         if CONFIG["us_regional_feeds"]:
@@ -3905,10 +4060,16 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
             cycle_start = None
             show_radar = False
             automatic_map=False
-        cat, body, footer = report(feeds["rtma"], feeds["meteo"], now, bool(demo), theme["rounded"], feeds["relay"], repo_updated, feeds["internet"],observed=feeds["observed"])
-        _, data, _, _ = preferred_state(feeds["rtma"], feeds["meteo"], feeds["observed"] if not demo else None,now)
-        direct = not demo and fresh_observation(feeds["observed"],now)
-        relay_active = not direct and not demo and relay_crosscheck(feeds["relay"], data, cat, now)[2]
+        if not demo and needs_nearby(feeds["rtma"],feeds["meteo"],feeds["observed"],now):
+            nearby_needed.set()
+        else:
+            nearby_needed.clear()
+        selected=selected_weather(feeds["rtma"],feeds["meteo"],now,feeds["relay"],feeds["observed"],feeds["nearby"],bool(demo))
+        cat,data,_,_,_,relay_active,direct=selected
+        station=data.get("nearby_station")
+        fallback=fallback_marker(data)
+        cat,body,footer=report(feeds["rtma"],feeds["meteo"],now,bool(demo),theme["rounded"],
+                               feeds["relay"],repo_updated,feeds["internet"],observed=feeds["observed"],nearby=feeds["nearby"],selected=selected)
         holiday = CHRISTMAS_MODE if theme["christmas"] else None
         holiday_source = ("CHRISTMAS MODE · DEMO DATA" if demo else holiday.SOURCE_NOTE) if holiday else ""
         transcript = relay_transcript_text(
@@ -3916,7 +4077,9 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
             now, enabled=theme["relay_transcript"])
         cat, body, footer, clock_suffix = appearance_preview(
             cat, body, footer, relay_active, theme["test_category"], theme["test_relay"])
-        if direct and not theme["test_relay"]:
+        if station:
+            clock_suffix += f" | {station} FALLBACK"
+        elif direct and not theme["test_relay"]:
             clock_suffix = " | " + data["source"].upper() + (" | CATEGORY TEST" if theme["test_category"]!="AUTO" else "")
         # Full-size map uses its own canvas, edge to edge, above weather.
         w, h = canvas.winfo_width(), canvas.winfo_height()
@@ -4067,10 +4230,10 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
             if automatic_map:
                 aircraft_map.render(0,0,w,h,aircraft,now,theme["dark"],brightness=brightness,
                                     show_landmark_labels=theme["landmark_labels"],rain_radar=rain_radar,
-                                    reveal=show_radar,christmas=bool(holiday))
+                                    reveal=show_radar,christmas=bool(holiday),fallback=fallback)
             elif theme["mini"] and not theme["simple"] and mini_bounds is not None:
                 aircraft_map.render(*mini_bounds,aircraft,now,theme["dark"],mini=True,brightness=brightness,
-                                    show_landmark_labels=theme["landmark_labels"],rain_radar=rain_radar,christmas=bool(holiday))
+                                    show_landmark_labels=theme["landmark_labels"],rain_radar=rain_radar,christmas=bool(holiday),fallback=fallback)
             else:
                 aircraft_map.hide()
 
@@ -4082,6 +4245,8 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
                        "DEMO — simulated weather" if demo else "")
             if holiday:
                 preview = (preview+" · " if preview else "") + holiday_source
+            if station:
+                preview = (preview+" · " if preview else "") + f"{station} METAR FALLBACK — NOT {AIRPORT_ID}"
             simple_top = max(content_top,pad+logo_pixels+5) if logo_pixels else content_top
             draw_simple_weather(canvas, w, h, pad, simple_top, cat, body, raw_bg, raw_fg, theme["dark"],
                                 simple_category_font, simple_body_font, simple_preview_font, preview, brightness,
@@ -4603,10 +4768,19 @@ def main():
                 relay = Feed(fetch_relay(key), now_utc(), "OK")
             except Exception:
                 relay = Feed(None, now_utc(), "Report unavailable or unverified")
-        cat, body, footer = report(feeds["rtma"], feeds["meteo"], now_utc(), relay=relay, repo_updated=repo_update_time(), internet=Feed(None, now_utc(), check_internet()),observed=observed)
-        print(zulu_clock(now_utc()) + "\n"+AIRPORT_HEADING+"\n" + cat + "\n" + body + "\n\n" + footer)
-        if fresh_observation(observed,now_utc()):
-            print("\nRAW REPORT: "+observed.sample.values["raw_report"])
+        nearby=None
+        if needs_nearby(feeds["rtma"],feeds["meteo"],observed,now_utc()):
+            try:
+                nearby=Feed(fetch_nearby(),now_utc(),"OK")
+            except (OSError,ValueError):
+                nearby=Feed(None,now_utc(),"No fresh nearby METAR")
+        instant=now_utc()
+        selected=selected_weather(feeds["rtma"],feeds["meteo"],instant,relay,observed,nearby)
+        cat,body,footer=report(feeds["rtma"],feeds["meteo"],instant,relay=relay,repo_updated=repo_update_time(),
+                               internet=Feed(None,now_utc(),check_internet()),observed=observed,nearby=nearby,selected=selected)
+        print(zulu_clock(instant) + "\n"+AIRPORT_HEADING+"\n" + cat + "\n" + body + "\n\n" + footer)
+        if selected[1].get("raw_report"):
+            print("\nRAW REPORT: "+selected[1]["raw_report"])
     else:
         launch_gui(args.demo, args.dark, args.fullscreen)
 

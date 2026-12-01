@@ -42,6 +42,7 @@ For example, the included template has the following structure:
   "timezone": "America/New_York",
   "awos_url": "",
   "observation_max_age_minutes": 75,
+  "nearby_max_distance_nm": 50,
   "aircraft_file": "aircraft.txt",
   "overlay_file": "overlay.kml",
   "airport_layout_file": null
@@ -57,6 +58,7 @@ For example, the included template has the following structure:
 | `timezone` | IANA timezone, e.g. `America/Chicago`, `Europe/London`, `Australia/Sydney`. Drives local offset, daylight events and dimming. Defaults to UTC if omitted. |
 | `awos_url` | Optional direct airport-operated web URL which returns a timestamped raw METAR/SPECI, or JSON containing one. Leave empty to use automatic METAR lookup. |
 | `observation_max_age_minutes` | Maximum age of an online observation (15–120 minutes, default 75 to accommodate hourly METARs). |
+| `nearby_max_distance_nm` | Maximum nearby METAR fallback radius in nautical miles (default 50, range 0–200; 0 disables fallback). |
 | `aircraft_file` | Local watchlist path, relative to the config folder or absolute. |
 | `overlay_file` | Optional local KML overlay. Missing file is fine. |
 | `airport_layout_file` | Optional airport geometry JSON path; `null` means a standard airport marker. |
@@ -95,13 +97,29 @@ PIWOS checks these sources in order of **display priority**:
    weather globally. Missing or stale category inputs result in UNKNOWN rather than an assumed VFR.
    Outside the supported regional coverage, a same-station METAR is important for a full flight
    category; Open-Meteo does not provide a suitable observed ceiling by itself.
+5. **Nearest usable airport METAR:** If no fresh same-station report is available and local
+   core weather is incomplete or stale, PIWOS checks the official AWC current METAR cache,
+   selects the geographically closest other reporting station within the configured
+   `nearby_max_distance_nm` radius, and displays that station’s observation. The station,
+   coordinates, timestamp and required fields are validated. The default age limit is
+   75 minutes; the same `observation_max_age_minutes` setting applies. No API key required.
+   Requests run every five minutes only while the fallback is needed; manual refresh
+   respects a one-minute minimum and rate-limit responses. Normal local weather resumes
+   automatically when it becomes available.
 
 Fresh airport observations determine the category and displayed observation readings even if the model
 disagrees. Missing nonessential observed readings stay unavailable instead of being silently mixed
 with model values. The source and age are visible on the dashboard and via `--once`. METAR cloud
 amounts provide approximate cloud-cover percentages, not measured total cloud fraction. A reported
 clear or non-ceiling sky is shown as “No ceiling reported”; no specific AWOS sensor height is assumed.
-The raw METAR is printed in `--once` mode when available. METAR files and webpages may be stale even
+A nearby fallback is labeled with its station identifier and the footer shows its distance
+and observation time. Its category, weather readings, background and icon describe **that
+other station**, not the configured airport. The radar and mini map draw a gold star at
+its reported location, expanding the overview if needed; a single-aircraft following view
+shows a labeled off-map marker when the station lies outside the view. The star disappears
+on return to local weather. The map overlays, lightning, precipitation and daylight times
+stay centered on the configured airport. If no valid nearby report is in range, missing
+data remains unavailable. The raw METAR is printed in `--once` mode when available. METAR files and webpages may be stale even
 when the network is connected; check the displayed observation timestamp.
 
 Regional optional products: NOAA GOES-19 GLM lightning (last 30 minutes) and Iowa Environmental

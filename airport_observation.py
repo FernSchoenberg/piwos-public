@@ -1,4 +1,4 @@
-"""Public online airport observation adapters.
+"""Online airport observation adapters.
 
 Accept only a timestamped METAR/SPECI for the selected station. Never infer a
 live observation from an undated webpage or another airport's report.
@@ -207,3 +207,109 @@ def fetch_observation(config, now, get=retrieve):
         except (OSError,ValueError) as exc:
             last=exc
     raise ValueError("No usable online airport observation") from last
+
+
+def fetch_nearby_observation(stations, now, max_age=75, get=retrieve):
+    """Try configured fallback stations in priority order, in one AWC request.
+
+    Each report must independently pass the same station, time and field checks
+    as a primary observation. Never combine fields from multiple airports.
+    """
+    stations = tuple(dict.fromkeys(str(station).strip().upper() for station in stations))
+    if not stations or any(not re.fullmatch(r"[A-Z0-9]{3,4}", station) for station in stations):
+        raise ValueError("Invalid fallback station list")
+    url = AWC_URL + "?" + urllib.parse.urlencode({"ids": ",".join(stations), "format": "json"})
+    payload = get(url)
+    for station in stations:
+        try:
+            stamp, values = parse_payload(payload, station, now, max_age, "AWC METAR")
+        except ValueError:
+            continue
+        values["nearby_station"] = station
+        return stamp, values
+    raise ValueError("No usable nearby airport observation")
+
+
+METAR_CACHE_URL = "https://aviationweather.gov/data/cache/metars.cache.xml.gz"
+
+
+def distance_nm(lat1, lon1, lat2, lon2):
+    """Great-circle distance in nautical miles, including dateline crossings."""
+    import math
+    p1,p2 = math.radians(lat1),math.radians(lat2)
+    dp,dl = p2-p1,math.radians(lon2-lon1)
+    a=math.sin(dp/2)**2+math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
+    return 3440.065*2*math.asin(math.sqrt(max(0,min(1,a))))
+
+
+def retrieve_metar_cache(url):
+    request=urllib.request.Request(url,headers={"User-Agent":USER_AGENT,"Accept":"application/gzip, application/octet-stream"})
+    with urllib.request.urlopen(request,timeout=20) as response:
+        return response.read(8_000_001)
+
+
+def nearest_observation(payload, config, now):
+    """Choose the nearest *usable* other station from the official METAR cache.
+
+    Use verified report coordinates/time, not an airport-name guess, and retain
+    the actual station identity for source attribution and map placement.
+    The compressed and expanded data sizes are bounded for small computers.
+    """
+    import gzip
+    import io
+    import math
+    import zlib
+    import xml.etree.ElementTree as ET
+    if len(payload)>8_000_000:
+        raise ValueError("Oversized METAR cache")
+    try:
+        with gzip.GzipFile(fileobj=io.BytesIO(payload)) as gz:
+            xml=gz.read(48_000_001)
+        if len(xml)>48_000_000:
+            raise ValueError("Oversized expanded METAR cache")
+        root=ET.fromstring(xml)
+    except (OSError,EOFError,zlib.error,ET.ParseError) as exc:
+        raise ValueError("Invalid METAR cache") from exc
+    primary=config["icao"].upper()
+    max_age=config["observation_max_age_minutes"]
+    radius=config.get("nearby_max_distance_nm",50)
+    if radius<=0:
+        raise ValueError("Nearby fallback disabled")
+    lat,lon=config["latitude"],config["longitude"]
+    best=None
+    for row in root.iter():
+        if row.tag.rsplit("}",1)[-1]!="METAR":
+            continue
+        fields={field.tag.rsplit("}",1)[-1]:field.text for field in row}
+        station=(fields.get("station_id") or "").strip().upper()
+        if station==primary or not re.fullmatch(r"[A-Z0-9]{3,4}",station):
+            continue
+        try:
+            slat,slon=float(fields["latitude"]),float(fields["longitude"])
+            if not (math.isfinite(slat) and math.isfinite(slon) and -90<=slat<=90 and -180<=slon<=180):
+                continue
+            distance=distance_nm(lat,lon,slat,slon)
+            if distance>radius:
+                continue
+            # Do not treat a colocated ICAO alias of a local identifier as
+            # a different airport; allow separate nearby real airports.
+            if len(primary)==3 and station.endswith(primary) and distance<1:
+                continue
+            stamp,values=parse_metar(fields["raw_text"],station,now,max_age)
+            absolute=dt.datetime.fromisoformat(fields["observation_time"].replace("Z","+00:00"))
+            if absolute.tzinfo is None or abs((absolute-stamp).total_seconds())>120:
+                continue
+        except (KeyError,TypeError,ValueError,AttributeError):
+            continue
+        rank=(distance,-stamp.timestamp(),station)
+        if best is None or rank<best[0]:
+            values.update(source="AWC METAR",nearby_station=station,nearby_lat=slat,
+                          nearby_lon=slon,nearby_distance_nm=distance)
+            best=(rank,stamp,values)
+    if best is None:
+        raise ValueError("No fresh nearby airport METAR within range")
+    return best[1],best[2]
+
+
+def fetch_nearest_observation(config, now, get=retrieve_metar_cache):
+    return nearest_observation(get(METAR_CACHE_URL),config,now)

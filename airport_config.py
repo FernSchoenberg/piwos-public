@@ -44,6 +44,9 @@ def validate_config(raw, directory=CONFIG_DIR):
     age=raw.get("observation_max_age_minutes",75)
     if isinstance(age,bool) or not isinstance(age,int) or not 15<=age<=120:
         raise ValueError("observation_max_age_minutes must be an integer from 15 to 120")
+    distance=raw.get("nearby_max_distance_nm",50)
+    if isinstance(distance,bool) or not isinstance(distance,(float,int)) or not math.isfinite(distance) or not 0<=distance<=200:
+        raise ValueError("nearby_max_distance_nm must be a number from 0 to 200 (0 disables fallback)")
     def file(key,default):
         value=raw.get(key,default)
         if not value:
@@ -55,7 +58,7 @@ def validate_config(raw, directory=CONFIG_DIR):
         raise ValueError("us_regional_feeds must be true or false")
     return dict(icao=ident,name=name,latitude=lat,longitude=lon,elevation_m=elevation,
                 timezone=timezone,awos_url=url,observation_max_age_minutes=age,
-                us_regional_feeds=region,aircraft_file=file("aircraft_file","aircraft.txt"),
+                nearby_max_distance_nm=distance,us_regional_feeds=region,aircraft_file=file("aircraft_file","aircraft.txt"),
                 overlay_file=file("overlay_file","overlay.kml"),
                 airport_layout_file=file("airport_layout_file",None))
 
