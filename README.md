@@ -8,12 +8,9 @@ navigation instrument, or sole source for flight decisions**.
 
 **Setup legend (used throughout this guide)**
 
-- **REQUIRED INPUT** — replace the example with your own value to run live PIWOS.
-- **OPTIONAL INPUT** — leave the default, omit the field, or enter your own value if needed.
+- **REQUIRED INPUT** — This variable is required to be setup to run PIWOS
+- **OPTIONAL INPUT** — This variable is optional because its either extra info, or PIWOS can get the info if not provided.
   When an optional feature is enabled, some of its inputs are required for that feature.
-- **COPY AS IS** — commands, literal option names, and paths using the standard installation
-  can be copied without editing. Shell variables such as `$HOME` expand automatically;
-  do not replace them by hand.
 
 Only three airport JSON fields are mandatory: `icao`, `latitude`, and `longitude`.
 Set your airport name and timezone too for the most useful display; those two are optional.
