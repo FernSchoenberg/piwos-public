@@ -6,10 +6,27 @@ events, lightning, precipitation radar, and an optional aircraft watchlist. It i
 personal situational awareness, **not as an approved aviation weather briefing, AWOS replacement,
 navigation instrument, or sole source for flight decisions**.
 
+**Setup legend (used throughout this guide)**
+
+- **REQUIRED INPUT** — replace the example with your own value to run live PIWOS.
+- **OPTIONAL INPUT** — leave the default, omit the field, or enter your own value if needed.
+  When an optional feature is enabled, some of its inputs are required for that feature.
+- **COPY AS IS** — commands, literal option names, and paths using the standard installation
+  can be copied without editing. Shell variables such as `$HOME` expand automatically;
+  do not replace them by hand.
+
+Only three airport JSON fields are mandatory: `icao`, `latitude`, and `longitude`.
+Set your airport name and timezone too for the most useful display; those two are optional.
+
 ## 1. Install on Raspberry Pi OS Desktop
 
 Use a Raspberry Pi with a display and internet connection. A 64-bit Raspberry Pi OS Desktop installation
 and Python 3.10 or later are recommended. Open Terminal on the Pi or connect with SSH for setup.
+
+**COPY AS IS** for the standard installation. **OPTIONAL INPUT:** if you choose a different install
+directory, replace `~/piwos-public` consistently in the clone, launch, autostart and update commands
+throughout this guide. The ecCodes and netCDF4 packages are optional for airport-METAR-only use;
+the command installs them for the regional weather features.
 
 ```bash
 sudo apt update
@@ -30,7 +47,12 @@ personal settings, because local tracked changes prevent automatic updates.
 ## 2. Airport configuration
 
 Edit `~/.config/piwos-public/airport.json`. Use valid JSON (double quotes, no comments or trailing commas).
-For example, the included template has the following structure:
+The included template is valid, copyable JSON. The values below are examples, not a real airport
+configuration. **REQUIRED INPUT:** replace `KZZZ`, `40.0`, and `-75.0` with your airport's
+identifier, latitude and longitude. **OPTIONAL INPUT:** replace `Your Airport` and
+`America/New_York` with your airport's actual name and timezone, or omit those fields to use
+the defaults. The remaining fields can stay as shown unless you want the associated feature.
+Use the status column below to determine what to edit; do not add comments to the JSON.
 
 ```json
 {
@@ -49,23 +71,29 @@ For example, the included template has the following structure:
 }
 ```
 
-| Field | How to set it |
-| --- | --- |
-| `icao` | Actual ICAO code (four characters), or the airport's three/four-character local identifier when it has no ICAO code. The official METAR service requires a reporting station ID. |
-| `name` | Human-readable airport name. Defaults to the identifier. |
-| `latitude`, `longitude` | Decimal degrees, north/east positive, south/west negative. Use the airport coordinates, not the Raspberry Pi's location. |
-| `elevation_m` | Field elevation in metres AMSL. Convert feet × 0.3048. `null` lets Open-Meteo use its own elevation estimate. |
-| `timezone` | IANA timezone, e.g. `America/Chicago`, `Europe/London`, `Australia/Sydney`. Drives local offset, daylight events and dimming. Defaults to UTC if omitted. |
-| `awos_url` | Optional direct airport-operated web URL which returns a timestamped raw METAR/SPECI, or JSON containing one. Leave empty to use automatic METAR lookup. |
-| `observation_max_age_minutes` | Maximum age of an online observation (15–120 minutes, default 75 to accommodate hourly METARs). |
-| `nearby_max_distance_nm` | Maximum nearby METAR fallback radius in nautical miles (default 50, range 0–200; 0 disables fallback). |
-| `aircraft_file` | Local watchlist path, relative to the config folder or absolute. |
-| `overlay_file` | Optional local KML overlay. Missing file is fine. |
-| `airport_layout_file` | Optional airport geometry JSON path; `null` means a standard airport marker. |
-| `us_regional_feeds` | Optional boolean. Defaults to on in the contiguous-US bounding box; set false if the regional products do not serve your airport. |
+| Field | Input status | Value / default |
+| --- | --- | --- |
+| `icao` | **REQUIRED INPUT** | **Replace `KZZZ`.** Actual ICAO code (four characters), or the airport's three/four-character local identifier when it has no ICAO code. The official METAR service requires a reporting station ID. |
+| `latitude` | **REQUIRED INPUT** | **Replace `40.0`.** Airport latitude in decimal degrees, −90 to 90. North positive, south negative; use the airport coordinates, not the Raspberry Pi's location. |
+| `longitude` | **REQUIRED INPUT** | **Replace `-75.0`.** Airport longitude in decimal degrees, −180 to 180. East positive, west negative. |
+| `name` | **OPTIONAL INPUT** (recommended) | Replace `Your Airport` with the human-readable airport name. Omit for the identifier as the display name. |
+| `timezone` | **OPTIONAL INPUT** (recommended) | Replace `America/New_York` with the airport's IANA timezone, e.g. `America/Chicago`, `Europe/London`, `Australia/Sydney`. Drives local offset, daylight events and dimming. Defaults to `UTC` if omitted. |
+| `elevation_m` | **OPTIONAL INPUT** | Numeric field elevation in metres AMSL (feet × 0.3048, range −500 to 9000 m). Default `null` lets Open-Meteo use its own elevation estimate. |
+| `awos_url` | **OPTIONAL INPUT** | Direct airport-operated HTTP(S) URL returning a timestamped raw METAR/SPECI or JSON containing one. Default `""` uses automatic METAR lookup. Do not embed credentials. |
+| `observation_max_age_minutes` | **OPTIONAL INPUT** | Maximum age of an online observation in minutes. Integer 15–120; default `75` accommodates hourly METARs. |
+| `nearby_max_distance_nm` | **OPTIONAL INPUT** | Maximum nearby METAR fallback radius in nautical miles. Number 0–200; default `50`; `0` disables fallback. |
+| `aircraft_file` | **OPTIONAL INPUT** | Custom local watchlist path. Default `"aircraft.txt"`; leave the file blank for no watched aircraft. Relative paths resolve from the airport JSON directory; absolute paths are also supported. |
+| `overlay_file` | **OPTIONAL INPUT** | Custom local KML path. Default `"overlay.kml"`, relative to the airport JSON directory. An absolute path is supported; a missing file or `null` disables the overlay. |
+| `airport_layout_file` | **OPTIONAL INPUT** | Local airport geometry JSON path, relative to the airport JSON directory or absolute. Default `null` uses a standard airport marker. |
+| `us_regional_feeds` | **OPTIONAL INPUT** | Boolean `true` or `false` (not quoted). Absent from the template because it defaults automatically based on location: enabled within the contiguous-US bounding box. Set `false` if the regional products do not serve your airport. |
 
-Restart after changing the airport config. A different config can be selected using the environment
-variable `PIWOS_CONFIG=/absolute/path/to/airport.json` before launch. Live mode refuses to start without
+**Minimal live configuration:** if you prefer, keep only the three required fields in the JSON and
+the application will use every omitted field's default. The example name and timezone in the
+full template are placeholders, not the omission defaults.
+
+Restart after changing the airport config. **OPTIONAL INPUT:** use `PIWOS_CONFIG` to select a different
+file before launch; replace the path in `PIWOS_CONFIG=/absolute/path/to/airport.json` with the actual
+path to your own JSON. Leave it unset for `~/.config/piwos-public/airport.json`. Live mode refuses to start without
 a config. Demo and offline tests can run without one. Never put credentials in the JSON or commit
 personal settings to a repository.
 
@@ -80,7 +108,8 @@ PIWOS checks these sources in order of **display priority**:
    ```
    METAR KZZZ 011855Z 27008KT 10SM SCT035 BKN080 04/M02 A3012
    ```
-   Set the link to the actual raw report/data endpoint rather than the airport's homepage.
+   **OPTIONAL INPUT:** set `awos_url` to the actual raw report/data endpoint rather than the airport's homepage.
+   The fictional METAR above illustrates the endpoint response; it is not a value to paste into your config.
    A timestamp, matching station and usable wind, visibility and ceiling are required. Arbitrary
    decoded-only or JavaScript-rendered pages, audio streams, login-protected pages and unstructured
    text require a provider-specific adapter; PIWOS does not blindly scrape/search the web or invent observations.
@@ -133,7 +162,11 @@ Provider availability and terms can change; review their usage conditions.
 
 You can run **without any API keys**. If desired, sign in at [ATIS Relay](https://atisrelay.com/),
 obtain your own API key using the provider's API/account settings and check your plan's allowances.
-On your Pi, securely store it outside the checkout:
+**OPTIONAL FEATURE:** the entire key setup below can be skipped. If you enable Relay,
+your own API key is a **REQUIRED INPUT for that feature**. On your Pi, copy these commands as-is;
+enter your actual key at the hidden `ATIS Relay key:` prompt when asked. `RELAY_KEY` is filled
+automatically by that prompt; do not substitute the key into the commands.
+The file is stored outside the checkout:
 
 ```bash
 mkdir -p ~/.config/piwos-public
@@ -144,7 +177,7 @@ unset RELAY_KEY
 chmod 600 ~/.config/piwos-public/atis-relay.key
 ```
 
-Alternatively set the environment variable `ATIS_RELAY_API_KEY` for the application process using
+Alternatively, **OPTIONAL INPUT:** set the environment variable `ATIS_RELAY_API_KEY` to your own key for the application process using
 your own secret-management mechanism. Do not put the key in source code, a Git remote, a screenshot,
 a shared shell history, or the airport JSON. Remove the key file and unset the variable to disable
 Relay. Restart after changing the key. The same optional key is used for destination lookups.
@@ -156,16 +189,19 @@ and other applications using the same key can consume its quota.
 
 ## 4. Aircraft tracking and optional map overlays
 
-The repository includes an intentionally empty `aircraft.txt`. Copy it to your local configuration
-folder as in step 1, then edit **the local copy**:
+**OPTIONAL FEATURE — aircraft watchlist.** The repository includes an intentionally empty
+`aircraft.txt`. Copy it to your local configuration folder as in step 1, then edit **the local copy**.
+**COPY AS IS** for the default watchlist path; if you set `aircraft_file` to a different path,
+open that file instead:
 
 ```bash
 nano ~/.config/piwos-public/aircraft.txt
 ```
 
-Enter one US N-number per line; PIWOS calculates its Mode-S address. For a registration that does not
-use the US N-number allocation, enter `REGISTRATION,HEXADDRESS` using the corresponding six-digit
-Mode-S hexadecimal address. Blank lines and `#` comments are allowed. Leave it empty to disable watchlist queries. The watched aircraft's **fresh airborne** reports from adsb.fi rotate between weather
+**OPTIONAL INPUT:** enter one of your chosen US N-numbers per line; PIWOS calculates its Mode-S
+address. For a registration that does not use the US N-number allocation, use the format
+`REGISTRATION,HEXADDRESS` — **both placeholders must be replaced** with the aircraft's actual
+registration and its corresponding six-digit Mode-S hexadecimal address. Blank lines and `#` comments are allowed. Leave it empty to disable watchlist queries. The watched aircraft's **fresh airborne** reports from adsb.fi rotate between weather
 and radar every 15 seconds by default; precipitation can also trigger rotation. Empty/grounded lists
 remain on weather. A feed failure or stale report is labeled unavailable, not proof aircraft are grounded.
 Aircraft reports and destinations are not guaranteed, and may be outside the viewport.
@@ -188,13 +224,17 @@ Non-watchlist traffic does not change zoom, trigger page rotation, enter the ros
 pins or consume destination API requests. The shared ADS-B rate limiter protects both queries;
 fixed overlays and watched contacts take priority in crowded views.
 
-- To display your own practice areas and landmarks, save a KML file as
+- **OPTIONAL INPUT — KML overlay:** To display your own practice areas and landmarks, save your own KML file as
   `~/.config/piwos-public/overlay.kml`. Standard KML polygon outer boundaries and point placemarks
-  are supported. Give placemarks short names. With no KML, the map centers on the configured airport.
-- To supply optional runway, taxiway, apron and building geometry, create a JSON file such as
+  are supported. Supply your own placemark names and longitude/latitude coordinates. The default
+  filename can be kept, or set `overlay_file` to your chosen path. With no KML, the map centers on the configured airport.
+- **OPTIONAL INPUT — airport geometry:** To supply runway, taxiway, apron and building geometry, create your own JSON file such as
   `~/.config/piwos-public/airport_layout.json` and set `"airport_layout_file": "airport_layout.json"`
-  in your airport configuration. Shape coordinates are **[latitude, longitude]** (KML uses
-  longitude, latitude). Example schema with illustrative coordinates, not a real airport layout:
+  in your airport configuration (replace the filename if you choose a different path).
+  To enable the geometry feature, **REQUIRED INPUT for that feature:** supply the actual coordinates
+  of every feature you want drawn. Shape coordinates are **[latitude, longitude]** (KML uses
+  longitude, latitude). The following schema uses illustrative numbers — replace all sample
+  coordinate pairs with your own, or leave unused feature arrays empty:
 
   ```json
   {
@@ -215,7 +255,9 @@ Radar overlays, KML, aircraft labels and optional airport geometry remain georef
 
 ## 5. Start and verify
 
-From the Pi desktop Terminal:
+From the Pi desktop Terminal, **COPY AS IS** if using the standard installation directory.
+The offline test and one-shot weather commands are optional verification steps; launch PIWOS
+with the last command. The `--fullscreen` option is optional.
 
 ```bash
 cd ~/piwos-public
@@ -224,21 +266,38 @@ python3 piwos.py --once
 bash run-weather.sh --fullscreen
 ```
 
-- `--test`: offline regression suite, tests portable fixtures, no live requests or display.
-- `--once`: show current weather/source in Terminal; no display required (useful over SSH).
-- `--demo VFR` (or MVFR, IFR, LIFR, UNKNOWN): simulated weather, no live feeds.
-- `--fullscreen`: fullscreen; omit for a resizable window.
-- `--light`: light theme; default is dark. Use `--dark` to explicitly request dark mode.
-- Run `python3 piwos.py --help` to see command-line options.
+- **OPTIONAL** — `--test`: offline regression suite, tests portable fixtures, no live requests or display.
+- **OPTIONAL** — `--once`: show current weather/source in Terminal; no display required (useful over SSH).
+- **OPTIONAL** — `--demo VFR`: simulated weather, no live feeds. **REQUIRED INPUT for demo:** choose one category argument (`VFR`, `MVFR`, `IFR`, `LIFR`, or `UNKNOWN`).
+- **OPTIONAL** — `--fullscreen`: fullscreen; omit for a resizable window.
+- **OPTIONAL** — `--light`: light theme; default is dark. Use `--dark` to explicitly request dark mode.
+- **OPTIONAL** — run `python3 piwos.py --help` to see command-line options.
 
 Use `run-weather.sh` for automatic updates. Running the Python file directly is useful for local
 testing but does not provide the Git update wrapper.
 
-## 6. Automatically launch at desktop login
+### Optional advanced launch variables
+
+All of these may be left unset. If you use them, change only the value on the right of the
+assignment; keep the variable name as written. The normal launcher needs none of them.
+
+| Environment variable | Input status | Value / default |
+| --- | --- | --- |
+| `PIWOS_CONFIG` | **OPTIONAL INPUT** | Path to your airport JSON; defaults to `~/.config/piwos-public/airport.json`. |
+| `ATIS_RELAY_API_KEY` | **OPTIONAL INPUT / secret** | Your own Relay key; overrides the key file when nonempty. Use the secure setup in section 3. |
+| `WEATHER_PYTHON` | **OPTIONAL INPUT** | Python executable path for the launcher; defaults to `/usr/bin/python3`. |
+| `WEATHER_UPDATE_INTERVAL` | **OPTIONAL INPUT** | Automatic update interval in seconds; positive integer, default `300` (five minutes). |
+| `WEATHER_BRANCH` | **OPTIONAL INPUT** | Branch to fetch from this repository's origin; default `main`. Leave unchanged for normal public releases. |
+
+## 6. Automatically launch at desktop login (optional)
 
 This uses Raspberry Pi OS Desktop's XDG autostart. Keep the Pi set to boot into its desktop
 session (desktop auto-login is optional; it is required for unattended graphical startup).
-You can create the shortcut over SSH as the normal Pi user:
+**OPTIONAL FEATURE:** create the shortcut over SSH as the normal Pi user.
+**COPY AS IS** for the standard installation. **OPTIONAL INPUT:** change the launcher path
+in the `Exec=` line if you installed elsewhere; change the `Name=` text only if you prefer
+another label. `$HOME` expands automatically to the current user's home directory. Remove
+`--fullscreen` if you prefer a window.
 
 ```bash
 mkdir -p ~/.config/autostart
@@ -252,8 +311,9 @@ EOF_AUTOSTART
 ```
 
 Log out and back in or reboot to test. If you installed elsewhere, adjust the path.
-To create a clickable desktop shortcut instead (or in addition), copy the desktop file
-to your desktop folder and mark it executable:
+**OPTIONAL FEATURE — desktop shortcut:** To create a clickable shortcut instead (or in addition),
+copy the desktop file to your desktop folder and mark it executable. **COPY AS IS** for the
+standard Raspberry Pi Desktop folder; replace `~/Desktop` only if your desktop uses a different path:
 
 ```bash
 mkdir -p ~/Desktop
@@ -268,6 +328,9 @@ logged-in graphical session. Use `--once` and `--test` via SSH to diagnose witho
 
 ## 7. Menu and controls
 
+All menu preferences, preview selections and keyboard controls are **optional**. No manual
+input is needed for the default display.
+
 | Feature | Description |
 | --- | --- |
 | Switch to light/dark mode | Flight-category background and dark-mode status dot; dark is default. |
@@ -277,10 +340,10 @@ logged-in graphical session. Use `--once` and `--test` via SSH to diagnose witho
 | ATIS relay text | Toggle last cached Relay transcript; automatically hidden when used by main weather. |
 | Mini Map | Preview a small map while remaining on the weather dashboard. |
 | KML place labels | Toggle landmark labels. |
-| Page switch delay | Set automatic weather/radar cycle, default 15 seconds. |
-| Night dimming | Adjustable local start/end (defaults 10 PM–4 AM), percentage (default 25%), slider and enable/disable. |
+| Page switch delay | **OPTIONAL INPUT:** set automatic weather/radar cycle in seconds (1–300, default 15). |
+| Night dimming | **OPTIONAL INPUT:** adjust local start/end times (defaults 10 PM–4 AM), dimming percentage (0–90%, default 25%) and enable/disable. |
 | Simple Mode | Enlarged central weather/category; top-right exit button restores main view. |
-| Test flight category | Select a visual VFR/MVFR/IFR/LIFR/UNKNOWN preview. Auto returns to live. |
+| Test flight category | **OPTIONAL INPUT:** select a visual VFR/MVFR/IFR/LIFR/UNKNOWN preview. Auto returns to live. |
 | Test ATIS Relay appearance | Appearance-only preview. |
 | Test lightning wheel | Simulated strikes; does not change the live lightning feed. |
 | Christmas Mode | Optional lights, three stockings, North Pole fictional heading, sleigh symbols, benign-weather reindeer artwork. Off by default; saved between restarts. |
@@ -305,7 +368,9 @@ watchlist, overlay, optional key and saved display preferences; back up this fol
 the secret key). Updates do not change those files. Delete or turn off the optional holiday setting
 via the menu; the holiday art lives in `christmas_mode.py`.
 
-To check for updates manually when the program is stopped:
+**OPTIONAL — manual update:** when the program is stopped, copy these commands as-is if
+using the standard installation directory. Replace the checkout path only if you installed elsewhere.
+The fullscreen launch option is optional.
 
 ```bash
 cd ~/piwos-public
@@ -319,7 +384,8 @@ If tracked files have local edits, the updater will refuse to overwrite them. Ma
 move personal changes into the external config folder; do not force-reset files you want to keep.
 Use `python3 piwos.py --once` if weather is unavailable. Verify the exact station code, coords,
 timezone, the current timestamp, internet access, and the optional AWOS URL. For a config parsing
-error, run `python3 -m json.tool ~/.config/piwos-public/airport.json`.
+error, run `python3 -m json.tool ~/.config/piwos-public/airport.json` (**OPTIONAL INPUT:** replace
+the path if you selected a custom configuration file).
 If the GUI cannot start, confirm Raspberry Pi OS **Desktop**, a working monitor, and `python3-tk`.
 If NOAA decoding or lightning is unavailable, install the optional ecCodes and netCDF4 packages listed
 in installation; a current station METAR can work without those regional decoders.
