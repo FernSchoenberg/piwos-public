@@ -1,6 +1,7 @@
 # PIWOS Public
 
 [![PIWOS Tests](https://github.com/FernSchoenberg/piwos-public/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/FernSchoenberg/piwos-public/actions/workflows/tests.yml)
+[![Static code analysis grade](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FFernSchoenberg%2Fpiwos-public%2Fquality-badges%2Fgrade.json)](https://github.com/FernSchoenberg/piwos-public/actions/workflows/static-analysis.yml)
 
 > [!WARNING]
 > **Aviation Safety Disclaimer — Not for Operational Use**
@@ -393,6 +394,9 @@ the path if you selected a custom configuration file).
 If the GUI cannot start, confirm Raspberry Pi OS **Desktop**, a working monitor, and `python3-tk`.
 If NOAA decoding or lightning is unavailable, install the optional ecCodes and netCDF4 packages listed
 in installation; a current station METAR can work without those regional decoders.
+
+
+The static analysis badge reports the Pylint score for production Python source (A ≥ 9, B ≥ 8, C ≥ 7, D ≥ 6, F below 6, out of 10). Tests and optional decoder module imports are excluded from the score. It measures code quality, not aviation safety or weather accuracy.
 
 ## 9. Data sources / credits
 
