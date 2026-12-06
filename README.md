@@ -2,11 +2,18 @@
 
 [![PIWOS Tests](https://github.com/FernSchoenberg/piwos-public/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/FernSchoenberg/piwos-public/actions/workflows/tests.yml)
 
+> [!WARNING]
+> **Aviation Safety Disclaimer — Not for Operational Use**
+>
+> PIWOS is an independent, experimental display intended for informational and educational purposes only. No representation or warranty is made regarding the accuracy, completeness, timeliness, reliability, or availability of the information displayed. Weather and aircraft data may be estimated, delayed, incomplete, or incorrect, and observations from nearby airports may not reflect conditions at the intended airport. PIWOS is not an official aviation weather reporting or briefing system.
+>
+> **Do not use PIWOS to make flight go/no-go decisions, determine compliance with weather minimums, navigate, avoid hazardous weather, or maintain aircraft separation.** Obtain and independently verify current weather and aeronautical information from appropriate authoritative sources, such as the [Aviation Weather Center](https://aviationweather.gov/), official airport weather observations, and Flight Service.
+>
+> Under [14 CFR § 91.103 (Preflight action)](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-91/subpart-B/section-91.103), the pilot in command (PIC) must become familiar with all available information concerning the intended flight. Under [14 CFR § 91.3 (Responsibility and authority of the pilot in command)](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-91/subpart-A/section-91.3), the PIC retains final authority and responsibility for the operation of the aircraft. Use of PIWOS does not replace the pilot's required preflight actions or aeronautical decision-making responsibilities.
+
 A Raspberry Pi aviation-style weather and aircraft display for **your own configured airport**.
 It displays the airport's current observations, flight category, UTC and local times, daylight
-events, lightning, precipitation radar, and an optional aircraft watchlist. It is intended for
-personal situational awareness, **not as an approved aviation weather briefing, AWOS replacement,
-navigation instrument, or sole source for flight decisions**.
+events, lightning, precipitation radar, and an optional aircraft watchlist.
 
 **Setup legend (used throughout this guide)**
 
