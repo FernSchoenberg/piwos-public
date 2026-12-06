@@ -5,11 +5,9 @@
 > [!WARNING]
 > **Aviation Safety Disclaimer — Not for Operational Use**
 >
-> PIWOS is an independent, experimental display intended for informational and educational purposes only. No representation or warranty is made regarding the accuracy, completeness, timeliness, reliability, or availability of the information displayed. Weather and aircraft data may be estimated, delayed, incomplete, or incorrect, and observations from nearby airports may not reflect conditions at the intended airport. PIWOS is not an official aviation weather reporting or briefing system.
+> PIWOS is intended for informational and educational purposes only. No guarantee is made regarding the accuracy, completeness, or timeliness of its data. **Do not use PIWOS for flight go/no-go decisions, navigation, or other operational decisions.**
 >
-> **Do not use PIWOS to make flight go/no-go decisions, determine compliance with weather minimums, navigate, avoid hazardous weather, or maintain aircraft separation.** Obtain and independently verify current weather and aeronautical information from appropriate authoritative sources, such as the [Aviation Weather Center](https://aviationweather.gov/), official airport weather observations, and Flight Service.
->
-> Under [14 CFR § 91.103 (Preflight action)](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-91/subpart-B/section-91.103), the pilot in command (PIC) must become familiar with all available information concerning the intended flight. Under [14 CFR § 91.3 (Responsibility and authority of the pilot in command)](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-91/subpart-A/section-91.3), the PIC retains final authority and responsibility for the operation of the aircraft. Use of PIWOS does not replace the pilot's required preflight actions or aeronautical decision-making responsibilities.
+> Pilots must independently verify current aviation weather and comply with the preflight requirements of [14 CFR § 91.103](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-91/subpart-B/section-91.103). Final authority and responsibility remain with the pilot in command under [14 CFR § 91.3](https://www.ecfr.gov/current/title-14/chapter-I/subchapter-F/part-91/subpart-A/section-91.3).
 
 A Raspberry Pi aviation-style weather and aircraft display for **your own configured airport**.
 It displays the airport's current observations, flight category, UTC and local times, daylight
