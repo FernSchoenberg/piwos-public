@@ -1,0 +1,28 @@
+name: PIWOS Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run offline tests
+        run: python3 piwos.py --test
+      - name: Test fetched-revision updater
+        shell: bash
+        run: |
+          git rev-parse HEAD > .git/FETCH_HEAD
+          candidate="$(mktemp --suffix=.py)"
+          trap 'rm -f "$candidate"' EXIT
+          git show FETCH_HEAD:piwos.py > "$candidate"
+          python3 "$candidate" --test
