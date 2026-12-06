@@ -213,6 +213,55 @@ def run_tests():
     assert sample.values["grounded"] == ["N10002"]
     aircraft=flights[0]
     assert aircraft["ident"] == aircraft["reg"]
+    # Parse the area endpoint separately; watchlist reports must never be
+    # treated as background traffic, even if they appear in both responses.
+    area = dict(hex="abcdef",r="N12345",t="C172",alt_baro=14999,
+                lat=LAT+.03,lon=LON+.03,seen=1,seen_pos=1,track=90)
+    raw_area=[area,dict(area,seen=3),dict(area,hex="abcdea",t="B738",alt_baro=14900),
+              dict(area,hex="abcdeb",alt_baro=15000),dict(area,hex="abcdec",alt_baro=18000),
+              dict(area,hex="abcded",alt_baro="ground"),dict(area,hex="abcdee",on_ground=True),
+              dict(area,hex="aabbcc",seen=40),dict(area,hex="aabbcd",seen_pos=40),
+              dict(area,hex="aabbce",lat=None),dict(area,hex="aabbcf",alt_baro=None),
+              dict(area,hex="aabbaa",category="C2"),dict(area,hex="aabbab",t=None),
+              dict(good,t="DA40"),dict(area,hex="aabbbc",r="N10001")]
+    scope_sample=parse_local_adsb(json.dumps({"ac":raw_area,"now":stamp.timestamp()*1000}),stamp,fixture_watch)
+    scope_feed=Feed(scope_sample,stamp,"OK")
+    local=active_aircraft(scope_feed,stamp)
+    assert {ac["hex"] for ac in local}=={"abcdef","abcdea","aabbab"}
+    assert {ac["type_code"] for ac in local}=={"C172","B738",None}
+    assert next(ac for ac in local if ac["hex"]=="abcdef")["seen"]==1
+    assert active_aircraft(scope_feed,stamp+dt.timedelta(seconds=36)) is None
+    assert not active_aircraft(Feed(parse_local_adsb('{"aircraft":[]}',stamp,fixture_watch),stamp,"OK"),stamp)
+    typed_watch=active_aircraft(Feed(parse_adsb(json.dumps({"ac":[dict(good,t="DA40")]}),stamp,fixture_watch),stamp,"OK"),stamp)
+    assert typed_watch[0]["type_code"]=="DA40"
+    for code,style in (("C172","single"),("DA40","single"),("PA28","single"),("BE36","single"),
+                       ("DA42","twin"),("P06T","twin"),("B738","airliner"),("E75L","airliner"),
+                       ("C56X","jet"),("C525","jet"),("BE40","jet"),("R44","helicopter"),("GLID","glider"),
+                       (None,"generic")):
+        assert aircraft_icon_style(code)==style,(code,aircraft_icon_style(code))
+    assert aircraft_icon_points(0,0,10,0,"C172")!=aircraft_icon_points(0,0,10,0,"B738")
+    assert aircraft_icon_points(0,0,10,0,"DA42")!=aircraft_icon_points(0,0,10,0,"C172")
+    assert aircraft_icon_points(0,0,10,90,"C172")!=aircraft_icon_points(0,0,10,0,"C172")
+    assert aircraft_icon_points(0,0,10,0,None)==aircraft_icon_points(0,0,10,0,"ZZZZ")
+    # Use the configured airport rather than a bundled geographic location.
+    namespace=fetch_local_adsb.__globals__
+    saved={key:namespace[key] for key in ("LAT","LON","adsb_request","load_aircraft")}
+    requests=[]
+    try:
+        namespace["adsb_request"]=lambda url: requests.append(url) or b'{"ac":[]}'
+        namespace["load_aircraft"]=lambda: {}
+        for latitude,longitude in ((-33.0,151.0),(52.0,179.7)):
+            namespace["LAT"],namespace["LON"]=latitude,longitude
+            custom_view=(10,*mercator(latitude,longitude))
+            radius=local_scope_radius(custom_view,1280,720)
+            assert 5<=radius<=250
+            fetch_local_adsb(radius)
+            assert requests[-1]==ADSB_AREA_URL.format(lat=latitude,lon=longitude,radius=radius)
+            assert map_xy(custom_view,1280,720,latitude,longitude)==(640,360)
+    finally:
+        namespace.update(saved)
+    # Only watched aircraft drive rotation; local traffic is a separate feed.
+    assert radar_cycle([],100,None)==(False,None)
     # Deterministic UTC dates keep quota tests valid during calendar rollovers.
     traffic_now=dt.datetime(2026,6,10,12,0,tzinfo=UTC)
     traffic_data=dict(ident=aircraft["ident"],status="ACTIVE",arrival="KZZY",
@@ -401,6 +450,35 @@ def run_tests():
             if name.startswith("create_") or name == "delete":
                 return lambda *args, **kwargs: None
             raise AttributeError(name)
+
+    # Scope is restricted to the configured airport overview AND actual displayed viewport.
+    scope_view=(12,*mercator(LAT,LON))
+    assert 5<=local_scope_radius(scope_view,640,480)<=250
+    assert local_scope_radius(scope_view,1280,960)>=local_scope_radius(scope_view,640,480)
+    contact=dict(local[0],reg="N90001",type_code="C172",lat=LAT+.02,lon=LON+.04,altitude=2500)
+    far_contact=dict(contact,reg="N90002",lat=LAT+2)
+    high_contact=dict(contact,reg="N90003",altitude=15000)
+    assert visible_local_aircraft([contact,far_contact,high_contact],scope_view,scope_view,640,480)==[contact]
+    assert visible_local_aircraft([contact],scope_view,scope_view,640,480,[contact])==[]
+    assert visible_local_aircraft([contact],scope_view,(14,*mercator(LAT+2,LON)),640,480)==[]
+    # A background contact is labeled by type, not its registration; it
+    # does not enter the watchlist roster or get an off-map pin.
+    for dark_mode in (False,True):
+        for mini in (False,True):
+            mock=MapCanvas()
+            draw_local_traffic(mock,640,480,scope_view,[contact],12,[],"local",dark_mode,mini)
+            expected="C172" if mini else "C172  2,500 ft"
+            assert expected in mock.texts
+            assert not any("N90001" in line for line in mock.texts)
+            mock=MapCanvas()
+            draw_local_traffic(mock,640,480,scope_view,[dict(contact,type_code=None)],12,[],"local",dark_mode,mini)
+            assert any(line.startswith("UNK") for line in mock.texts)
+    mock=MapCanvas()
+    map_overlays(mock,1280,720,[],scope_view,stamp,True,False,True,True,
+                 local_traffic=[contact])
+    assert any("1 local" in line for line in mock.texts)
+    assert any(line.startswith("C172") for line in mock.texts)
+    assert not any("TRACKED AIRCRAFT" in line or "N90001" in line for line in mock.texts)
 
     fixture_kml = """<kml xmlns="http://www.opengis.net/kml/2.2"><Document>
         <Placemark><name>Practice Area 1</name><Polygon><outerBoundaryIs><LinearRing>

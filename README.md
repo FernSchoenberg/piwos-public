@@ -165,8 +165,7 @@ nano ~/.config/piwos-public/aircraft.txt
 
 Enter one US N-number per line; PIWOS calculates its Mode-S address. For a registration that does not
 use the US N-number allocation, enter `REGISTRATION,HEXADDRESS` using the corresponding six-digit
-Mode-S hexadecimal address. Blank lines and `#` comments are allowed. Leave it empty to disable
-aircraft queries. The watched aircraft's **fresh airborne** reports from adsb.fi rotate between weather
+Mode-S hexadecimal address. Blank lines and `#` comments are allowed. Leave it empty to disable watchlist queries. The watched aircraft's **fresh airborne** reports from adsb.fi rotate between weather
 and radar every 15 seconds by default; precipitation can also trigger rotation. Empty/grounded lists
 remain on weather. A feed failure or stale report is labeled unavailable, not proof aircraft are grounded.
 Aircraft reports and destinations are not guaranteed, and may be outside the viewport.
@@ -176,6 +175,18 @@ airport, and the aircraft's reported true ground track (TRK). The chevron points
 the aircraft's location; its aircraft icon separately rotates to the reported ground track.
 Unknown track is shown as unavailable. These pins do not change map zoom or invent positions;
 on crowded or small displays a pin may not fit, but the full radar roster still lists the aircraft.
+
+While a radar or mini map is active, the public adsb.fi geographic endpoint also polls
+airborne traffic around the **airport coordinates in your own configuration** every ten seconds.
+The query radius covers the configured airport/KML overview; only fresh positioned non-watchlist
+contacts below 15,000 ft barometric altitude and inside both the overview and displayed viewport
+appear. Gray icons show the reported ICAO aircraft type and, on the full map when space permits,
+altitude; UNK indicates an unavailable type. Orange watched aircraft keep their registration
+labels. Both groups use approximate type-specific silhouettes (single-engine, twin, jet,
+airliner, helicopter, glider) rotated to reported track. Unknown types retain the generic icon.
+Non-watchlist traffic does not change zoom, trigger page rotation, enter the roster, get off-map
+pins or consume destination API requests. The shared ADS-B rate limiter protects both queries;
+fixed overlays and watched contacts take priority in crowded views.
 
 - To display your own practice areas and landmarks, save a KML file as
   `~/.config/piwos-public/overlay.kml`. Standard KML polygon outer boundaries and point placemarks

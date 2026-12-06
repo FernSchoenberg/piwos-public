@@ -147,6 +147,10 @@ RELAY_TRANSCRIPT_FILE = Path.home() / ".config" / "piwos-public" / "relay-transc
 AIRCRAFT_FILE = Path(__file__).resolve().with_name("aircraft.txt")
 AIRCRAFT_OVERRIDE = CONFIG["aircraft_file"]
 ADSB_URL = "https://opendata.adsb.fi/api/v2/icao/"
+ADSB_AREA_URL = "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}"
+LOCAL_TRAFFIC_CEILING_FT = 15000
+ADSB_HTTP_LOCK = threading.Lock()
+ADSB_NEXT_REQUEST = 0.0
 TRAFFIC_URL = "https://atisrelay.com/api/traffic/flights/"
 TRAFFIC_LEDGER = Path.home() / ".config" / "piwos-public" / "traffic-usage.json"
 TRAFFIC_MONTH_LIMIT = 900  # Leave 100 of the free 1,000 traffic requests unused.
@@ -1254,8 +1258,13 @@ def check_internet():
             pass
     return "Unreachable"
 
-def parse_adsb(payload, now, watch_map):
-    """Only fresh, airborne watchlist reports; no inference from callsigns."""
+def adsb_type_code(record):
+    code=str(record.get("t") or "").strip().upper()
+    return code if re.fullmatch(r"[A-Z0-9]{2,4}",code) else None
+
+
+def adsb_payload(payload,now):
+    """Shared response and timestamp validation for both ADS-B endpoints."""
     data = json.loads(payload)
     records = data.get("ac", data.get("aircraft"))
     if not isinstance(records, list):
@@ -1269,6 +1278,12 @@ def parse_adsb(payload, now, watch_map):
         if not -10 <= (now - valid).total_seconds() <= ADSB_MAX_AGE:
             raise ValueError("Stale ADS-B response")
         valid = min(now, valid)
+    return records,valid
+
+
+def parse_adsb(payload, now, watch_map):
+    """Only fresh, airborne watchlist reports; no inference from callsigns."""
+    records,valid=adsb_payload(payload,now)
     found = {}
     grounded = set()
     for ac in records:
@@ -1297,7 +1312,7 @@ def parse_adsb(payload, now, watch_map):
             ident = reg
         row = dict(reg=reg, ident=ident, altitude=alt, speed=number(ac.get("gs"), 0, 1000),
                    track=number(ac.get("track"), 0, 360), lat=lat, lon=lon,
-                   seen=seen, seen_pos=seen_pos)
+                   seen=seen, seen_pos=seen_pos, type_code=adsb_type_code(ac))
         if reg not in found or seen < found[reg]["seen"]:
             found[reg] = row
     # If reports disagree, don't infer landing while an airborne report exists.
@@ -1305,28 +1320,79 @@ def parse_adsb(payload, now, watch_map):
     return Sample(valid, {"aircraft": list(found.values()), "grounded":sorted(grounded)})
 
 
+def parse_local_adsb(payload,now,watch_map):
+    """Fresh, positioned, airborne non-watchlist aircraft below 15,000 ft."""
+    records,valid=adsb_payload(payload,now)
+    found={}
+    watched_regs=set(watch_map.values())
+    for ac in records:
+        if not isinstance(ac,dict):
+            continue
+        hex_id=str(ac.get("hex") or "").lower()
+        reg=str(ac.get("r") or ac.get("registration") or "").strip().upper()
+        if not re.fullmatch(r"~?[0-9a-f]{6}",hex_id) or hex_id in watch_map or reg in watched_regs:
+            continue
+        if ac.get("alt_baro")=="ground" or ac.get("on_ground") is True or ac.get("category") in ("C1","C2"):
+            continue
+        alt=number(ac.get("alt_baro"),-1500,LOCAL_TRAFFIC_CEILING_FT)
+        seen=number(ac.get("seen"),0,ADSB_MAX_AGE)
+        seen_pos=number(ac.get("seen_pos"),0,ADSB_MAX_AGE)
+        lat,lon=number(ac.get("lat"),-90,90),number(ac.get("lon"),-180,180)
+        if alt is None or alt>=LOCAL_TRAFFIC_CEILING_FT or None in (seen,seen_pos,lat,lon):
+            continue
+        row=dict(reg=reg if re.fullmatch(r"[A-Z0-9-]{1,12}",reg) else hex_id.upper(),
+                 hex=hex_id, altitude=alt,lat=lat,lon=lon,seen=seen,seen_pos=seen_pos,
+                 track=number(ac.get("track"),0,360),type_code=adsb_type_code(ac))
+        if hex_id not in found or seen<found[hex_id]["seen"]:
+            found[hex_id]=row
+    return Sample(valid,{"aircraft":list(found.values())})
+
+
+def adsb_request(url):
+    # Share a start-rate limiter across the two workers (one request/second
+    # allowed by adsb.fi). Neither worker holds the lock during network I/O.
+    global ADSB_NEXT_REQUEST
+    with ADSB_HTTP_LOCK:
+        time.sleep(max(0,ADSB_NEXT_REQUEST-time.monotonic()))
+        ADSB_NEXT_REQUEST=time.monotonic()+1.1
+    request=urllib.request.Request(url,headers={"User-Agent":USER_AGENT,"Accept":"application/json"})
+    with urllib.request.urlopen(request,timeout=HTTP_TIMEOUT) as response:
+        payload=response.read(1_000_001)
+    if len(payload)>1_000_000:
+        raise ValueError("Oversized ADS-B report")
+    return payload
+
+
 def fetch_adsb():
-    watch_map = load_aircraft()
+    watch_map=load_aircraft()
     if not watch_map:
-        return Sample(now_utc(), {"aircraft": []})
-    request = urllib.request.Request(ADSB_URL + ",".join(watch_map), headers={
-        "User-Agent": USER_AGENT, "Accept": "application/json"})
-    with urllib.request.urlopen(request, timeout=HTTP_TIMEOUT) as response:
-        payload = response.read(1_000_001)
-    return parse_adsb(payload, now_utc(), watch_map)
+        return Sample(now_utc(),{"aircraft":[]})
+    payload=adsb_request(ADSB_URL+",".join(watch_map))
+    return parse_adsb(payload,now_utc(),watch_map)
 
 
-def adsb_worker(out, stop, refresh=None):
+def fetch_local_adsb(radius):
+    watch_map=load_aircraft()
+    payload=adsb_request(ADSB_AREA_URL.format(lat=LAT,lon=LON,radius=radius))
+    return parse_local_adsb(payload,now_utc(),watch_map)
+
+
+def adsb_worker(out, stop, refresh=None, scope_radius=None):
     sample, failures = None, 0
+    name="local_adsb" if scope_radius is not None else "adsb"
     while not stop.is_set():
+        radius=scope_radius() if scope_radius is not None else None
+        if scope_radius is not None and radius is None:
+            stop.wait(1)
+            continue
         try:
-            sample = fetch_adsb()
+            sample = fetch_local_adsb(radius) if scope_radius is not None else fetch_adsb()
             failures = 0
-            out.put(("adsb", Feed(sample, now_utc(), "OK")))
+            out.put((name, Feed(sample, now_utc(), "OK")))
             delay = ADSB_SECONDS
         except Exception as exc:
             failures += 1
-            out.put(("adsb", Feed(sample, now_utc(), summary_error(exc))))
+            out.put((name, Feed(sample, now_utc(), summary_error(exc))))
             delay = min(600, ADSB_SECONDS * 2 ** min(failures, 6))
             if isinstance(exc, urllib.error.HTTPError):
                 if exc.code in (400, 401, 403, 404):
@@ -2062,6 +2128,35 @@ def map_xy(view, w, h, lat, lon):
     return w/2+(x-cx)*scale, h/2+(y-cy)*scale
 
 
+def local_scope_radius(view,w,h):
+    """Round up the distance from configured airport to the farthest map corner."""
+    z,cx,cy=view
+    scale=TILE_SIZE*2**z
+    distances=[]
+    for dx in (-w/2,w/2):
+        for dy in (-h/2,h/2):
+            lon=(cx+dx/scale)*360-180
+            lat=math.degrees(math.atan(math.sinh(math.pi*(1-2*(cy+dy/scale)))))
+            distances.append(OBSERVATIONS.distance_nm(LAT,LON,lat,lon))
+    return max(5,min(250,5*math.ceil((max(distances)+2)/5)))
+
+
+def visible_local_aircraft(aircraft,overview,view,w,h,watched=()):
+    """Never pin unrelated aircraft off-map or expand/trigger radar for them."""
+    if aircraft is None:
+        return None
+    regs={ac["reg"] for ac in watched}
+    visible=[]
+    for ac in aircraft:
+        lat,lon=ac.get("lat"),ac.get("lon")
+        alt=number(ac.get("altitude"),-1500,LOCAL_TRAFFIC_CEILING_FT)
+        if ac["reg"] in regs or lat is None or lon is None or alt is None or alt>=LOCAL_TRAFFIC_CEILING_FT:
+            continue
+        if all(0<=x<w and 0<=y<h for x,y in (map_xy(overview,w,h,lat,lon),map_xy(view,w,h,lat,lon))):
+            visible.append(ac)
+    return visible
+
+
 def fallback_marker(values):
     """Map position for the airport actually supplying displayed weather."""
     station=values.get("nearby_station")
@@ -2375,11 +2470,67 @@ def draw_practice_overlay(canvas,w,h,view,overlay,mini,occupied,tag,show_landmar
             label(x,y,name,landmark_fs,"#743100","#fff2da","#d5914f",padding=(4,3))
 
 
-def aircraft_icon_points(x,y,size,track):
+def aircraft_icon_style(code):
+    """Approximate broad airframe class; unknown codes retain the generic icon."""
+    code=code or ""
+    if re.fullmatch(r"(?:R22|R44|R66|B06|B407|B412|B429|B505|H125|H130|H135|H145|H160|EC20|EC30|EC35|EC45|S76|S92|A109|A139|AS50|AS55|AS65|LAMA|H500)",code):
+        return "helicopter"
+    if re.fullmatch(r"(?:B7[0-9][A-Z0-9]|B3[89]M|A[23][0-9][0-9N]|A2[12]N|A3[12][0-9N]|A35[0-9K]|E[17][0-9][0-9]|E[12][79]5|E7[05][LS]|E19[05]|CRJ[1279]|MD[0189][0-9]|DC[189][0-9])",code):
+        return "airliner"
+    if re.fullmatch(r"(?:C5[0-9][0-9ABX]|C6[0-9][0-9]|C7[0-9][0-9]|LJ[0-9][0-9]|CL[0-9][0-9]|GL[0-9][0-9A-Z]|G[1-7][0-9][0-9]|FA[0-9][0-9][A-Z]?|E50P|E55P|H25[B-C]|HDJT|BE40|SF50|F[0-9][0-9])",code):
+        return "jet"
+    if re.fullmatch(r"(?:BE18|BE20|BE30|BE50|BE55|BE56|BE58|BE60|BE65|BE70|BE76|BE80|BE90|BE99|B[123]00|B350|C4[0-9][0-9]|C3[0-9][0-9]|PA2[37]|PA3[014]|PA44|P68|DA42|DA62|P06T|DHC[678]|DH8[A-D]|AT[47][0-9][0-9]|SF34|SW[34])",code):
+        return "twin"
+    if re.fullmatch(r"(?:C1[0-9][0-9]|C2[0-9][0-9]|P28[ABR]|PA[12][0-9]|PA32|PA34|P32[RT]|PA46|M20[PT]|BE3[356]|BE36|DA[2345][0-9]|SR2[02]|RV[0-9][0-9]?|PC12|TBM[0-9]|P208|P200|GLAS)",code):
+        return "single"
+    if re.fullmatch(r"(?:ASW[0-9]|DG[0-9][0-9][0-9]|LS[0-9]|ASK[0-9]|GLID|S10)",code):
+        return "glider"
+    return "generic"
+
+
+def typed_aircraft_shape(code):
+    # Forward/side coordinates in units of icon size. Broad silhouettes
+    # rather than exact models, with rounded nose caps like the original.
+    style=aircraft_icon_style(code)
+    if style=="helicopter":
+        return ((1.0,0),(.86,.25),(.36,.29),(.32,1.05),(.15,1.05),(.11,.28),
+                (-.48,.16),(-1.02,.28),(-1.12,.12),(-1.05,0),(-1.12,-.12),
+                (-1.02,-.28),(-.48,-.16),(.11,-.28),(.15,-1.05),(.32,-1.05),
+                (.36,-.29),(.86,-.25))
+    if style=="airliner":
+        return ((1.28,0),(1.19,.16),(.94,.23),(.28,.23),(-.49,1.18),
+                (-.73,1.18),(-.32,.24),(-.89,.19),(-1.18,.52),(-1.30,.52),
+                (-1.17,0),(-1.30,-.52),(-1.18,-.52),(-.89,-.19),(-.32,-.24),
+                (-.73,-1.18),(-.49,-1.18),(.28,-.23),(.94,-.23),(1.19,-.16))
+    if style=="jet":
+        return ((1.25,0),(1.16,.12),(.89,.17),(.23,.17),(-.43,.91),(-.63,.91),
+                (-.26,.17),(-.81,.19),(-1.05,.44),(-1.19,.44),(-1.11,0),
+                (-1.19,-.44),(-1.05,-.44),(-.81,-.19),(-.26,-.17),(-.63,-.91),
+                (-.43,-.91),(.23,-.17),(.89,-.17),(1.16,-.12))
+    if style=="twin":
+        return ((1.10,0),(1.02,.17),(.72,.19),(.34,.19),(.34,.39),(.70,.46),
+                (.70,.60),(.32,.63),(.20,1.13),(-.13,1.13),(-.22,.63),
+                (-.41,.60),(-.41,.46),(-.20,.39),(-.20,.17),(-.80,.14),
+                (-.99,.49),(-1.10,.49),(-1.02,0),(-1.10,-.49),(-.99,-.49),
+                (-.80,-.14),(-.20,-.17),(-.20,-.39),(-.41,-.46),(-.41,-.60),
+                (-.22,-.63),(-.13,-1.13),(.20,-1.13),(.32,-.63),(.70,-.60),
+                (.70,-.46),(.34,-.39),(.34,-.19),(.72,-.19),(1.02,-.17))
+    if style in ("single","glider"):
+        span=1.34 if style=="glider" else 1.11
+        chord=.13 if style=="glider" else .27
+        return ((1.05,0),(.99,.12),(.76,.17),(.34,.17),(.27,span),
+                (chord-.27,span),(-.08,.16),(-.79,.13),(-.96,.39),
+                (-1.08,.39),(-.99,0),(-1.08,-.39),(-.96,-.39),
+                (-.79,-.13),(-.08,-.16),(chord-.27,-span),(.27,-span),
+                (.34,-.17),(.76,-.17),(.99,-.12))
+    return None
+
+
+def aircraft_icon_points(x,y,size,track,type_code=None):
     """Rounded nose with a curved cap, straight wings and identifiable tail."""
     a = math.radians(track)
     # Multiple points approximate the rounded cap without rounding the wings.
-    shape = ((1.18,0),(1.15,.10),(1.07,.19),(.94,.23),(.16,.23),
+    shape = typed_aircraft_shape(type_code) or ((1.18,0),(1.15,.10),(1.07,.19),(.94,.23),(.16,.23),
              (-.18,1),(-.42,1),(-.28,.20),(-.78,.17),(-.97,.48),
              (-1.10,.48),(-1.03,0),(-1.10,-.48),(-.97,-.48),
              (-.78,-.17),(-.28,-.20),(-.42,-1),(-.18,-1),(.16,-.23),
@@ -2493,7 +2644,7 @@ def draw_offmap_aircraft(canvas,w,h,view,aircraft,fs,occupied,tag,holiday=None,m
         elif holiday:
             holiday.draw_sleigh(canvas,cx,cy,size,track,tag)
         else:
-            canvas.create_polygon(*aircraft_icon_points(cx,cy,size,track),fill=orange,outline="#483a21",width=1,tags=tag)
+            canvas.create_polygon(*aircraft_icon_points(cx,cy,size,track,ac.get("type_code")),fill=orange,outline="#483a21",width=1,tags=tag)
         side=edge[0]
         mx,my=(x1+x2)/2,(y1+y2)/2
         # Outward triangle points away from the map even if the card had
@@ -2510,7 +2661,53 @@ def draw_offmap_aircraft(canvas,w,h,view,aircraft,fs,occupied,tag,holiday=None,m
                            font=("DejaVu Sans",-font,"normal"),tags=tag)
 
 
-def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, available, brightness=1.0, overlay=PracticeOverlay(), show_landmark_labels=True, following=None, rain_radar=None, radar_image_available=True, christmas=False, fallback=None):
+def draw_local_traffic(canvas,w,h,view,aircraft,fs,occupied,tag,dark,mini):
+    fg,panel,edge=("#d7e3eb","#172630","#8498a4") if dark else ("#425969","#f5f9fb","#718896")
+    size=max(5,min(10,fs*.62))
+    lfs=max(7,fs-2)
+    def overlaps(box,boxes):
+        return any(box[0]<b[2] and box[2]>b[0] and box[1]<b[3] and box[3]>b[1] for b in boxes)
+    fixed=tuple(occupied)
+    plotted=[]
+    # All symbols precede their labels so background labels cannot obscure
+    # other contacts; existing watched markers and UI always have priority.
+    for ac in aircraft or ():
+        x,y=map_xy(view,w,h,ac["lat"],ac["lon"])
+        if not (0<=x<w and 0<=y<h):
+            continue
+        extent=size*1.4
+        bounds=(x-extent,y-extent,x+extent,y+extent)
+        if overlaps(bounds,fixed):
+            continue
+        track=ac.get("track")
+        if track is None:
+            canvas.create_oval(x-size/2,y-size/2,x+size/2,y+size/2,fill=fg,outline=edge,tags=tag)
+        else:
+            canvas.create_polygon(*aircraft_icon_points(x,y,size,track,ac.get("type_code")),
+                                  fill=fg,outline=edge,width=1,tags=tag)
+        occupied.append(bounds)
+        plotted.append((ac,x,y))
+    for ac,x,y in plotted:
+        code=ac.get("type_code") or "UNK"
+        labels=(code,) if mini else (f"{code}  {ac['altitude']:,.0f} ft",code)
+        placed=False
+        for label in labels:
+            lw,lh=len(label)*lfs*.68+8,lfs+6
+            gap=size*1.4+3
+            for lx,ly in ((x+gap,y-lh/2),(x-lw-gap,y-lh/2),(x-lw/2,y+gap),(x-lw/2,y-lh-gap)):
+                box=(lx,ly,lx+lw,ly+lh)
+                if lx<1 or ly<1 or box[2]>w-1 or box[3]>h-1 or overlaps(box,occupied):
+                    continue
+                canvas.create_rectangle(*box,fill=panel,outline=edge,tags=tag)
+                canvas.create_text(lx+4,ly+3,text=label,anchor="nw",fill=fg,font=("DejaVu Sans",-lfs,"bold"),tags=tag)
+                occupied.append(box)
+                placed=True
+                break
+            if placed:
+                break
+
+
+def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, available, brightness=1.0, overlay=PracticeOverlay(), show_landmark_labels=True, following=None, rain_radar=None, radar_image_available=True, christmas=False, fallback=None, local_traffic=None):
     """Original, map-first aviation layout. All aircraft data are fresh reports."""
     canvas = DimDrawing(canvas,brightness)
     tag = "map_overlay"
@@ -2528,16 +2725,19 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
         canvas.create_rectangle(x1,y1,x2,y2, fill=panel, outline=border, tags=tag)
     holiday = CHRISTMAS_MODE if christmas else None
     count = len(aircraft)
+    local_count=len(local_traffic or ())
     # Full map is behind all controls and compact overlays, not inside the
     # old weather layout. Mini view is clipped by its own Canvas.
     header = "MINI MAP" if mini else "PIWOS  /  LIVE AIRCRAFT"
     if rain_radar is not None:
-        header = ("WEATHER + AIRCRAFT" if count else "WEATHER RADAR") if mini else (
-            "PIWOS  /  WEATHER + AIRCRAFT" if count else "PIWOS  /  WEATHER RADAR")
+        header = ("WEATHER + AIRCRAFT" if count or local_count else "WEATHER RADAR") if mini else (
+            "PIWOS  /  WEATHER + AIRCRAFT" if count or local_count else "PIWOS  /  WEATHER RADAR")
     if holiday and not mini:
         header = header.replace("PIWOS", "NORTH POLE")
     status = (f"FOLLOWING {following}" if following else
               f"{count} watched airborne" if available else "ADS-B unavailable")
+    if local_traffic is not None:
+        status += f" · {local_count} local"
     radar_line = ""
     radar_warning = False
     if rain_radar is not None:
@@ -2642,8 +2842,10 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
             canvas.create_oval(x-size/2,y-size/2,x+size/2,y+size/2,
                                fill="#ffb13b",outline="#483a21",width=2,tags=tag)
         else:
-            coords = aircraft_icon_points(x,y,size,track)
+            coords = aircraft_icon_points(x,y,size,track,ac.get("type_code"))
             canvas.create_polygon(*coords,fill="#ffb13b",outline="#483a21",width=1.4,tags=tag)
+            if aircraft_icon_style(ac.get("type_code"))!="generic":
+                size*=1.35
         occupied.append((x-size-2,y-size-2,x+size+2,y+size+2))
         label = ac["reg"]
         if not mini:
@@ -2731,6 +2933,7 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
         txt(w-pad-3,h-ah-5,text,status_size,anchor="se",bold=True)
     # Pins avoid the roster, attribution, weather-source star and other cards.
     draw_offmap_aircraft(canvas,w,h,view,offscreen,fs,occupied,tag,holiday,mini)
+    draw_local_traffic(canvas,w,h,view,local_traffic,fs,occupied,tag,dark,mini)
 
 
 class AircraftMap:
@@ -2751,6 +2954,7 @@ class AircraftMap:
         self.brightness = 1.0
         self.map_dark = None
         self.view = None
+        self.local_radius = None
         self.layout = None
         self.bounds = None
         self.rain_key = None
@@ -2772,6 +2976,7 @@ class AircraftMap:
             self.rain_animation_start=None
 
     def hide(self):
+        self.local_radius=None
         self.loader.request([])
         self.set_shown(False)
         self.rain_animation_start=None
@@ -2787,7 +2992,7 @@ class AircraftMap:
             self.canvas.place(x=bounds[0], y=bounds[1], width=w, height=h)
             self.bounds = bounds
 
-    def render(self, x, y, w, h, aircraft, now, dark, mini=False, brightness=1.0, show_landmark_labels=True, rain_radar=None, reveal=True, christmas=False, fallback=None):
+    def render(self, x, y, w, h, aircraft, now, dark, mini=False, brightness=1.0, show_landmark_labels=True, rain_radar=None, reveal=True, christmas=False, fallback=None, local_traffic=None):
         w,h = max(1,int(w)),max(1,int(h))
         if w<36 or h<36:
             self.hide()
@@ -2815,8 +3020,11 @@ class AircraftMap:
             view,following=self.view,None
         else:
             rain_radar=None
+        overview=fallback_overview(self.view,self.overlay,w,h,mini,fallback)
         if not following:
-            view=fallback_overview(view,self.overlay,w,h,mini,fallback)
+            view=overview
+        self.local_radius=local_scope_radius(overview,w,h)
+        local_traffic=visible_local_aircraft(local_traffic,overview,view,w,h,aircraft)
         visible=map_tiles(view,w,h)
         if brightness != self.brightness or dark != self.map_dark:
             self.brightness = brightness
@@ -2931,12 +3139,14 @@ class AircraftMap:
         overlay_key=(view,w,h,dark,mini,complete,available,brightness,
                      show_landmark_labels,following,christmas,fallback,
                      tuple(tuple(sorted(ac.items())) for ac in aircraft),
+                     None if local_traffic is None else tuple(tuple(sorted(ac.items())) for ac in local_traffic),
                      shown.valid if shown else None,rain_radar_age_text(shown,now),
                      self.rain_image is not None)
         if overlay_key!=self.overlay_key:
             map_overlays(self.canvas,w,h,aircraft,view,now,dark,mini,complete,available,brightness,self.overlay,
                          show_landmark_labels,following=following,rain_radar=shown,
-                         radar_image_available=self.rain_image is not None,christmas=christmas,fallback=fallback)
+                         radar_image_available=self.rain_image is not None,christmas=christmas,fallback=fallback,
+                         local_traffic=local_traffic)
             self.overlay_key=overlay_key
         # The canvas is still underneath the weather until all items have
         # been created and its geometry applied. No blank intermediate page.
@@ -4089,7 +4299,7 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
     stop = threading.Event()
     aircraft_map = AircraftMap(map_canvas, tk, stop, canvas)
     nearby_needed=threading.Event()
-    feeds = {"observed":Feed(), "nearby":Feed(), "rtma": Feed(), "meteo": Feed(), "relay": None, "internet": None, "adsb": Feed(), "destinations":None, "relay_transcript": Feed(), "lightning": Feed(), "rain_radar": Feed()}
+    feeds = {"observed":Feed(), "nearby":Feed(), "rtma": Feed(), "meteo": Feed(), "relay": None, "internet": None, "adsb": Feed(), "local_adsb": Feed(), "destinations":None, "relay_transcript": Feed(), "lightning": Feed(), "rain_radar": Feed()}
     destination_inbox = None
     ground_times = {}
     cycle_start = None
@@ -4102,6 +4312,8 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
         if CONFIG["nearby_max_distance_nm"]:
             threading.Thread(target=nearby_worker,args=(events,stop,nearby_needed,refresh_events["nearby"]),daemon=True).start()
         threading.Thread(target=adsb_worker, args=(events, stop, refresh_events["adsb"]), daemon=True).start()
+        threading.Thread(target=adsb_worker,args=(events,stop,refresh_events["local_adsb"],
+                                                 lambda: aircraft_map.local_radius),daemon=True).start()
         threading.Thread(target=meteo_worker, args=(events, stop, refresh_events["meteo"]), daemon=True).start()
         if CONFIG["us_regional_feeds"]:
             threading.Thread(target=rtma_worker, args=(events, stop, refresh_events["rtma"]), daemon=True).start()
@@ -4181,6 +4393,7 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
         nonlocal cycle_start, visible_clock_suffix, last_render_key, last_menu_button_key, mini_bounds
         now = now_utc()
         aircraft = None if demo else attach_destinations(active_aircraft(feeds["adsb"],now),feeds["destinations"],now,ground_times)
+        local_traffic=None if demo else active_aircraft(feeds["local_adsb"],now)
         rain_radar=fresh_rain_radar(feeds["rain_radar"].sample,now)
         precipitation=bool(rain_radar and rain_radar.nearby)
         show_radar, cycle_start = radar_cycle(aircraft, time.monotonic(), cycle_start, theme["page_seconds"],precipitation)
@@ -4361,10 +4574,10 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
             if automatic_map:
                 aircraft_map.render(0,0,w,h,aircraft,now,theme["dark"],brightness=brightness,
                                     show_landmark_labels=theme["landmark_labels"],rain_radar=rain_radar,
-                                    reveal=show_radar,christmas=bool(holiday),fallback=fallback)
+                                    reveal=show_radar,christmas=bool(holiday),fallback=fallback,local_traffic=local_traffic)
             elif theme["mini"] and not theme["simple"] and mini_bounds is not None:
                 aircraft_map.render(*mini_bounds,aircraft,now,theme["dark"],mini=True,brightness=brightness,
-                                    show_landmark_labels=theme["landmark_labels"],rain_radar=rain_radar,christmas=bool(holiday),fallback=fallback)
+                                    show_landmark_labels=theme["landmark_labels"],rain_radar=rain_radar,christmas=bool(holiday),fallback=fallback,local_traffic=local_traffic)
             else:
                 aircraft_map.hide()
 
