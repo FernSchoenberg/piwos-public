@@ -68,7 +68,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: quality-badges
+          ref: main
       - name: Update badge data
         env:
           SCORE: ${{ needs.analyze.outputs.score }}
@@ -76,6 +76,10 @@ jobs:
           COLOR: ${{ needs.analyze.outputs.color }}
         shell: bash
         run: |
+          if [[ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]]; then
+            echo "A newer main revision exists; its workflow will publish the grade."
+            exit 0
+          fi
           python3 - <<'PY'
           import json, os
           from pathlib import Path
@@ -92,5 +96,5 @@ jobs:
           git add grade.json
           if ! git diff --cached --quiet; then
             git commit -m "Update static analysis grade"
-            git push origin HEAD:quality-badges
+            git push origin HEAD:main
           fi
