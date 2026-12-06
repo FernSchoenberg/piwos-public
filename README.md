@@ -7,7 +7,7 @@
 >
 > PIWOS is intended for informational and educational purposes only. No guarantee is made regarding the accuracy, completeness, or timeliness of its data. **Do not use PIWOS for flight go/no-go decisions, navigation, or other operational decisions.**
 >
-> PIWOS is not listed among the preflight briefing resources in [FAA AC 91-92, Appendix A](https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_91-92.pdf#page=17) and should not be relied upon to satisfy preflight weather requirements. Obtain and verify current weather through official FAA/NWS sources, such as Flight Service or the Aviation Weather Center.
+> PIWOS is not listed among the preflight briefing resources in [FAA AC 91-92, Appendix A](https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_91-92.pdf#page=17) and should not be relied upon to satisfy either preflight or in-flight weather requirements. Obtain and verify current weather through official FAA/NWS sources, such as Flight Service or the Aviation Weather Center.
 
 A Raspberry Pi aviation-style weather and aircraft display for **your own configured airport**.
 It displays the airport's current observations, flight category, UTC and local times, daylight
