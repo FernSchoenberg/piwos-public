@@ -215,21 +215,26 @@ def run_tests():
     assert aircraft["ident"] == aircraft["reg"]
     # Parse the area endpoint separately; watchlist reports must never be
     # treated as background traffic, even if they appear in both responses.
-    area = dict(hex="abcdef",r="N12345",t="C172",alt_baro=14999,
+    area = dict(hex="abcdef",r="N12345",flight=" n12345  ",t="C172",alt_baro=14999,
                 lat=LAT+.03,lon=LON+.03,seen=1,seen_pos=1,track=90)
-    raw_area=[area,dict(area,seen=3),dict(area,hex="abcdea",t="B738",alt_baro=14900),
+    raw_area=[area,dict(area,seen=3),dict(area,hex="abcdea",r="N90002",flight=" dal1234 ",t="B738",alt_baro=14900),
               dict(area,hex="abcdeb",alt_baro=15000),dict(area,hex="abcdec",alt_baro=18000),
               dict(area,hex="abcded",alt_baro="ground"),dict(area,hex="abcdee",on_ground=True),
               dict(area,hex="aabbcc",seen=40),dict(area,hex="aabbcd",seen_pos=40),
               dict(area,hex="aabbce",lat=None),dict(area,hex="aabbcf",alt_baro=None),
-              dict(area,hex="aabbaa",category="C2"),dict(area,hex="aabbab",t=None),
+              dict(area,hex="aabbaa",category="C2"),dict(area,hex="aabbab",r=None,flight="bad!id",t=None),
               dict(good,t="DA40"),dict(area,hex="aabbbc",r="N10001")]
     scope_sample=parse_local_adsb(json.dumps({"ac":raw_area,"now":stamp.timestamp()*1000}),stamp,fixture_watch)
     scope_feed=Feed(scope_sample,stamp,"OK")
     local=active_aircraft(scope_feed,stamp)
-    assert {ac["hex"] for ac in local}=={"abcdef","abcdea","aabbab"}
+    assert {ac["hex"] for ac in local}=={"abcdef","abcdea","aabbab","abcdeb","abcdec"}
     assert {ac["type_code"] for ac in local}=={"C172","B738",None}
-    assert next(ac for ac in local if ac["hex"]=="abcdef")["seen"]==1
+    by_hex={ac["hex"]:ac for ac in local}
+    assert by_hex["abcdef"]["seen"]==1 and by_hex["abcdef"]["ident"]=="N12345"
+    assert by_hex["abcdea"]["reg"]=="N90002" and by_hex["abcdea"]["ident"]=="DAL1234"
+    assert by_hex["aabbab"]["reg"]=="AABBAB" and by_hex["aabbab"]["ident"] is None
+    assert local_traffic_labels(by_hex["aabbab"],True)[0]=="HEX AABBAB\nUNK"
+    assert local_traffic_labels(by_hex["abcdef"],True)[0]=="N12345\nC172"
     assert active_aircraft(scope_feed,stamp+dt.timedelta(seconds=36)) is None
     assert not active_aircraft(Feed(parse_local_adsb('{"aircraft":[]}',stamp,fixture_watch),stamp,"OK"),stamp)
     typed_watch=active_aircraft(Feed(parse_adsb(json.dumps({"ac":[dict(good,t="DA40")]}),stamp,fixture_watch),stamp,"OK"),stamp)
@@ -331,6 +336,11 @@ def run_tests():
     assert adjusted_page_delay(1, "-5") == 1
     assert adjusted_page_delay(299, "5") == 300
     assert adjusted_page_delay(99, "reset") == 15
+    assert adjusted_local_traffic_ceiling(15000,"5000")==20000
+    assert adjusted_local_traffic_ceiling(15000,"-1000")==14000
+    assert adjusted_local_traffic_ceiling(1000,"-5000")==1000
+    assert adjusted_local_traffic_ceiling(64000,"5000")==65000
+    assert adjusted_local_traffic_ceiling(31000,"reset")==15000
     with tempfile.TemporaryDirectory() as tmp:
         setting = Path(tmp)/"config"/"page-delay"
         assert load_page_delay(setting) == 15
@@ -338,6 +348,13 @@ def run_tests():
         assert load_page_delay(setting) == 22
         setting.write_text("invalid")
         assert load_page_delay(setting) == 15
+        ceiling=Path(tmp)/"config"/"local-traffic-ceiling-ft"
+        assert load_local_traffic_ceiling(ceiling)==15000
+        save_local_traffic_ceiling(29000,ceiling)
+        assert load_local_traffic_ceiling(ceiling)==29000
+        for invalid in ("invalid","-1","66000"):
+            ceiling.write_text(invalid)
+            assert load_local_traffic_ceiling(ceiling)==15000
         labels = Path(tmp)/"config"/"landmark-labels"
         assert load_landmark_labels(labels)
         save_landmark_labels(False, labels)
@@ -455,30 +472,34 @@ def run_tests():
     scope_view=(12,*mercator(LAT,LON))
     assert 5<=local_scope_radius(scope_view,640,480)<=250
     assert local_scope_radius(scope_view,1280,960)>=local_scope_radius(scope_view,640,480)
-    contact=dict(local[0],reg="N90001",type_code="C172",lat=LAT+.02,lon=LON+.04,altitude=2500)
+    contact=dict(by_hex["abcdef"],reg="N90001",ident="TST1234",type_code="C172",lat=LAT+.02,lon=LON+.04,altitude=2500)
     far_contact=dict(contact,reg="N90002",lat=LAT+2)
     high_contact=dict(contact,reg="N90003",altitude=15000)
     assert visible_local_aircraft([contact,far_contact,high_contact],scope_view,scope_view,640,480)==[contact]
     assert visible_local_aircraft([contact],scope_view,scope_view,640,480,[contact])==[]
+    assert visible_local_aircraft([contact,high_contact],scope_view,scope_view,640,480,ceiling_ft=20000)==[contact,high_contact]
+    assert visible_local_aircraft([contact,high_contact],scope_view,scope_view,640,480,ceiling_ft=2500)==[]
+    assert visible_local_aircraft([high_contact],scope_view,scope_view,640,480,[high_contact],ceiling_ft=20000)==[]
     assert visible_local_aircraft([contact],scope_view,(14,*mercator(LAT+2,LON)),640,480)==[]
-    # A background contact is labeled by type, not its registration; it
-    # does not enter the watchlist roster or get an off-map pin.
+    # Background labels show registration, reported distinct callsign and type,
+    # without adding the contact to the watchlist roster or off-map pins.
     for dark_mode in (False,True):
         for mini in (False,True):
             mock=MapCanvas()
             draw_local_traffic(mock,640,480,scope_view,[contact],12,[],"local",dark_mode,mini)
             expected="C172" if mini else "C172  2,500 ft"
-            assert expected in mock.texts
-            assert not any("N90001" in line for line in mock.texts)
+            assert any("N90001" in line and "TST1234" in line and expected in line for line in mock.texts)
+            assert "N90001" in local_traffic_labels(dict(contact,ident=None),mini)[0]
+            assert all(label.count("N90001")==1 for label in local_traffic_labels(dict(contact,ident="N90001"),mini))
             mock=MapCanvas()
             draw_local_traffic(mock,640,480,scope_view,[dict(contact,type_code=None)],12,[],"local",dark_mode,mini)
-            assert any(line.startswith("UNK") for line in mock.texts)
+            assert any("UNK" in line and "N90001" in line for line in mock.texts)
     mock=MapCanvas()
     map_overlays(mock,1280,720,[],scope_view,stamp,True,False,True,True,
                  local_traffic=[contact])
     assert any("1 local" in line for line in mock.texts)
-    assert any(line.startswith("C172") for line in mock.texts)
-    assert not any("TRACKED AIRCRAFT" in line or "N90001" in line for line in mock.texts)
+    assert any("C172" in line and "N90001" in line for line in mock.texts)
+    assert not any("TRACKED AIRCRAFT" in line for line in mock.texts)
 
     fixture_kml = """<kml xmlns="http://www.opengis.net/kml/2.2"><Document>
         <Placemark><name>Practice Area 1</name><Polygon><outerBoundaryIs><LinearRing>
@@ -681,13 +702,16 @@ def run_tests():
     assert ("Start: 10:00 PM ›","dim_start") in menu_entries(menu_test_theme,"dimming")
     assert ("End: 4:00 AM ›","dim_end") in menu_entries(menu_test_theme,"dimming")
     assert ("Page switch delay: 15s ›", "delay") in menu_entries(menu_test_theme)
+    assert ("Local traffic altitude: 15,000 ft ›","local_altitude") in menu_entries(menu_test_theme)
+    assert ("Show local traffic below 25,000 ft","local_alt:noop") in menu_entries(dict(menu_test_theme,local_ceiling_ft=25000),"local_altitude")
+    assert ("+5,000 ft","local_alt:5000") in menu_entries(menu_test_theme,"local_altitude")
     assert ("+1 second", "delay:1") in menu_entries(menu_test_theme, "delay")
     menu_test_theme["mini"] = True
     assert ("Mini Map: ON", "mini") in menu_entries(menu_test_theme)
     assert all(("category:"+cat) in [action for _, action in menu_entries(menu_test_theme, "categories")]
                for cat in ("AUTO","VFR","MVFR","IFR","LIFR","UNKNOWN"))
     for w,h in ((320,320),(480,800),(1280,720),(2560,1440),(1920,1080)):
-        for page in ("main", "categories", "delay", "dimming", "dim_start", "dim_end"):
+        for page in ("main", "categories", "delay", "dimming", "dim_start", "dim_end", "local_altitude"):
             labels = [label for label,_ in menu_entries(menu_test_theme,page)]
             font = MenuFont()
             pad = max(9, int(min(w,h)*.035))

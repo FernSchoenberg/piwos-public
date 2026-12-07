@@ -149,6 +149,9 @@ AIRCRAFT_OVERRIDE = CONFIG["aircraft_file"]
 ADSB_URL = "https://opendata.adsb.fi/api/v2/icao/"
 ADSB_AREA_URL = "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radius}"
 LOCAL_TRAFFIC_CEILING_FT = 15000
+MIN_LOCAL_TRAFFIC_CEILING_FT = 1000
+MAX_LOCAL_TRAFFIC_CEILING_FT = 65000
+LOCAL_TRAFFIC_CEILING_FILE = Path.home() / ".config" / "piwos-public" / "local-traffic-ceiling-ft"
 ADSB_HTTP_LOCK = threading.Lock()
 ADSB_NEXT_REQUEST = 0.0
 TRAFFIC_URL = "https://atisrelay.com/api/traffic/flights/"
@@ -1321,7 +1324,7 @@ def parse_adsb(payload, now, watch_map):
 
 
 def parse_local_adsb(payload,now,watch_map):
-    """Fresh, positioned, airborne non-watchlist aircraft below 15,000 ft."""
+    """Cache fresh airborne area contacts up to the highest selectable ceiling."""
     records,valid=adsb_payload(payload,now)
     found={}
     watched_regs=set(watch_map.values())
@@ -1334,14 +1337,17 @@ def parse_local_adsb(payload,now,watch_map):
             continue
         if ac.get("alt_baro")=="ground" or ac.get("on_ground") is True or ac.get("category") in ("C1","C2"):
             continue
-        alt=number(ac.get("alt_baro"),-1500,LOCAL_TRAFFIC_CEILING_FT)
+        alt=number(ac.get("alt_baro"),-1500,MAX_LOCAL_TRAFFIC_CEILING_FT)
         seen=number(ac.get("seen"),0,ADSB_MAX_AGE)
         seen_pos=number(ac.get("seen_pos"),0,ADSB_MAX_AGE)
         lat,lon=number(ac.get("lat"),-90,90),number(ac.get("lon"),-180,180)
-        if alt is None or alt>=LOCAL_TRAFFIC_CEILING_FT or None in (seen,seen_pos,lat,lon):
+        if alt is None or alt>=MAX_LOCAL_TRAFFIC_CEILING_FT or None in (seen,seen_pos,lat,lon):
             continue
-        row=dict(reg=reg if re.fullmatch(r"[A-Z0-9-]{1,12}",reg) else hex_id.upper(),
-                 hex=hex_id, altitude=alt,lat=lat,lon=lon,seen=seen,seen_pos=seen_pos,
+        ident=str(ac.get("flight") or "").strip().upper()
+        if not re.fullmatch(r"[A-Z0-9][A-Z0-9-]{0,7}",ident):
+            ident=None
+        row=dict(reg=reg if re.fullmatch(r"[A-Z0-9-]{1,12}",reg) and reg.strip("-") else hex_id.upper(),
+                 ident=ident,hex=hex_id,altitude=alt,lat=lat,lon=lon,seen=seen,seen_pos=seen_pos,
                  track=number(ac.get("track"),0,360),type_code=adsb_type_code(ac))
         if hex_id not in found or seen<found[hex_id]["seen"]:
             found[hex_id]=row
@@ -1669,6 +1675,10 @@ def load_page_delay(path=PAGE_DELAY_FILE):
 
 def save_page_delay(value, path=PAGE_DELAY_FILE):
     """Persist only this setting, without touching the Relay key or Git checkout."""
+    save_integer_setting(value,path,"page delay")
+
+
+def save_integer_setting(value,path,description):
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as out:
@@ -1679,7 +1689,27 @@ def save_page_delay(value, path=PAGE_DELAY_FILE):
         finally:
             temp_path.unlink(missing_ok=True)
     except OSError as exc:
-        print("PIWOS: could not save page delay:", exc, flush=True)
+        print(f"PIWOS: could not save {description}:", exc, flush=True)
+
+
+def load_local_traffic_ceiling(path=LOCAL_TRAFFIC_CEILING_FILE):
+    try:
+        value=int(path.read_text().strip())
+        if MIN_LOCAL_TRAFFIC_CEILING_FT <= value <= MAX_LOCAL_TRAFFIC_CEILING_FT:
+            return value
+    except (OSError,ValueError):
+        pass
+    return LOCAL_TRAFFIC_CEILING_FT
+
+
+def save_local_traffic_ceiling(value,path=LOCAL_TRAFFIC_CEILING_FILE):
+    save_integer_setting(value,path,"local traffic altitude limit")
+
+
+def adjusted_local_traffic_ceiling(current,action):
+    if action=="reset":
+        return LOCAL_TRAFFIC_CEILING_FT
+    return max(MIN_LOCAL_TRAFFIC_CEILING_FT,min(MAX_LOCAL_TRAFFIC_CEILING_FT,current+int(action)))
 
 
 def load_relay_transcript_visibility(path=RELAY_TRANSCRIPT_FILE):
@@ -2141,7 +2171,7 @@ def local_scope_radius(view,w,h):
     return max(5,min(250,5*math.ceil((max(distances)+2)/5)))
 
 
-def visible_local_aircraft(aircraft,overview,view,w,h,watched=()):
+def visible_local_aircraft(aircraft,overview,view,w,h,watched=(),ceiling_ft=LOCAL_TRAFFIC_CEILING_FT):
     """Never pin unrelated aircraft off-map or expand/trigger radar for them."""
     if aircraft is None:
         return None
@@ -2149,8 +2179,8 @@ def visible_local_aircraft(aircraft,overview,view,w,h,watched=()):
     visible=[]
     for ac in aircraft:
         lat,lon=ac.get("lat"),ac.get("lon")
-        alt=number(ac.get("altitude"),-1500,LOCAL_TRAFFIC_CEILING_FT)
-        if ac["reg"] in regs or lat is None or lon is None or alt is None or alt>=LOCAL_TRAFFIC_CEILING_FT:
+        alt=number(ac.get("altitude"),-1500,ceiling_ft)
+        if ac["reg"] in regs or lat is None or lon is None or alt is None or alt>=ceiling_ft:
             continue
         if all(0<=x<w and 0<=y<h for x,y in (map_xy(overview,w,h,lat,lon),map_xy(view,w,h,lat,lon))):
             visible.append(ac)
@@ -2661,6 +2691,25 @@ def draw_offmap_aircraft(canvas,w,h,view,aircraft,fs,occupied,tag,holiday=None,m
                            font=("DejaVu Sans",-font,"normal"),tags=tag)
 
 
+def local_traffic_labels(ac,mini):
+    """Registration/type always take priority; show reported callsign when distinct."""
+    reg=ac["reg"]
+    if reg==str(ac.get("hex","")).upper():
+        reg=f"HEX {reg}"
+    ident=ac.get("ident")
+    call=ident if ident and ident!=ac["reg"] else None
+    code=ac.get("type_code") or "UNK"
+    detail=code if mini else f"{code}  {ac['altitude']:,.0f} ft"
+    # Try wide and narrow layouts with all data first; compact labels retain
+    # registration and type even if there isn't room for the optional fields.
+    variants=[]
+    if call:
+        for info in dict.fromkeys((detail,code)):
+            variants.extend((f"{reg} · {call}\n{info}",f"{reg}\n{call}\n{info}"))
+    variants.extend((f"{reg}\n{detail}",f"{reg}\n{code}",f"{reg}  {code}"))
+    return tuple(dict.fromkeys(variants))
+
+
 def draw_local_traffic(canvas,w,h,view,aircraft,fs,occupied,tag,dark,mini):
     fg,panel,edge=("#d7e3eb","#172630","#8498a4") if dark else ("#425969","#f5f9fb","#718896")
     size=max(5,min(10,fs*.62))
@@ -2688,18 +2737,18 @@ def draw_local_traffic(canvas,w,h,view,aircraft,fs,occupied,tag,dark,mini):
         occupied.append(bounds)
         plotted.append((ac,x,y))
     for ac,x,y in plotted:
-        code=ac.get("type_code") or "UNK"
-        labels=(code,) if mini else (f"{code}  {ac['altitude']:,.0f} ft",code)
         placed=False
-        for label in labels:
-            lw,lh=len(label)*lfs*.68+8,lfs+6
+        for label in local_traffic_labels(ac,mini):
+            lines=label.splitlines()
+            lw=max(map(len,lines))*lfs*.72+8
+            lh=len(lines)*(lfs+3)+6
             gap=size*1.4+3
             for lx,ly in ((x+gap,y-lh/2),(x-lw-gap,y-lh/2),(x-lw/2,y+gap),(x-lw/2,y-lh-gap)):
                 box=(lx,ly,lx+lw,ly+lh)
                 if lx<1 or ly<1 or box[2]>w-1 or box[3]>h-1 or overlaps(box,occupied):
                     continue
                 canvas.create_rectangle(*box,fill=panel,outline=edge,tags=tag)
-                canvas.create_text(lx+4,ly+3,text=label,anchor="nw",fill=fg,font=("DejaVu Sans",-lfs,"bold"),tags=tag)
+                canvas.create_text(lx+4,ly+3,text=label,anchor="nw",justify="left",fill=fg,font=("DejaVu Sans",-lfs,"bold"),tags=tag)
                 occupied.append(box)
                 placed=True
                 break
@@ -2992,7 +3041,7 @@ class AircraftMap:
             self.canvas.place(x=bounds[0], y=bounds[1], width=w, height=h)
             self.bounds = bounds
 
-    def render(self, x, y, w, h, aircraft, now, dark, mini=False, brightness=1.0, show_landmark_labels=True, rain_radar=None, reveal=True, christmas=False, fallback=None, local_traffic=None):
+    def render(self, x, y, w, h, aircraft, now, dark, mini=False, brightness=1.0, show_landmark_labels=True, rain_radar=None, reveal=True, christmas=False, fallback=None, local_traffic=None, local_ceiling_ft=LOCAL_TRAFFIC_CEILING_FT):
         w,h = max(1,int(w)),max(1,int(h))
         if w<36 or h<36:
             self.hide()
@@ -3024,7 +3073,7 @@ class AircraftMap:
         if not following:
             view=overview
         self.local_radius=local_scope_radius(overview,w,h)
-        local_traffic=visible_local_aircraft(local_traffic,overview,view,w,h,aircraft)
+        local_traffic=visible_local_aircraft(local_traffic,overview,view,w,h,aircraft,local_ceiling_ft)
         visible=map_tiles(view,w,h)
         if brightness != self.brightness or dark != self.map_dark:
             self.brightness = brightness
@@ -4091,6 +4140,15 @@ def menu_entries(theme, page="main", refreshing=False):
             ("+1 second", "delay:1"), ("+5 seconds", "delay:5"),
             (f"Reset to {PAGE_SECONDS} seconds", "delay:reset"),
         ]
+    if page == "local_altitude":
+        limit=theme.get("local_ceiling_ft",LOCAL_TRAFFIC_CEILING_FT)
+        return [
+            ("Back", "back"),
+            (f"Show local traffic below {limit:,} ft", "local_alt:noop"),
+            ("-5,000 ft", "local_alt:-5000"), ("-1,000 ft", "local_alt:-1000"),
+            ("+1,000 ft", "local_alt:1000"), ("+5,000 ft", "local_alt:5000"),
+            (f"Reset to {LOCAL_TRAFFIC_CEILING_FT:,} ft", "local_alt:reset"),
+        ]
     if page == "dimming":
         d = theme["dimming"]
         return [
@@ -4119,6 +4177,7 @@ def menu_entries(theme, page="main", refreshing=False):
         ("ATIS relay text: " + ("ON" if theme.get("relay_transcript",False) else "OFF"), "relay_transcript"),
         ("Mini Map: " + ("ON" if theme["mini"] else "OFF"), "mini"),
         ("KML place labels: " + ("ON" if theme["landmark_labels"] else "OFF"), "landmark_labels"),
+        (f"Local traffic altitude: {theme.get('local_ceiling_ft',LOCAL_TRAFFIC_CEILING_FT):,} ft ›", "local_altitude"),
         (f"Page switch delay: {theme['page_seconds']}s ›", "delay"),
         ("Night dimming: " + (f"{theme['dimming']['percent']}%" if theme["dimming"]["enabled"] else "OFF") + " ›", "dimming"),
         ("Test flight category: " + theme["test_category"] + " ›", "categories"),
@@ -4226,6 +4285,7 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
              "test_lightning": False, "simple": False, "page_seconds": load_page_delay(), "dimming": load_dimming(),
              "christmas": bool(CHRISTMAS_MODE and CHRISTMAS_MODE.load_enabled()),
              "landmark_labels": load_landmark_labels(),
+             "local_ceiling_ft": load_local_traffic_ceiling(),
              "git_status": "demo" if demo else git_update_status(update_dir),
              "git_checked": "" if demo else git_check_stamp(update_dir),
              "relay_transcript": load_relay_transcript_visibility()}
@@ -4574,10 +4634,10 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
             if automatic_map:
                 aircraft_map.render(0,0,w,h,aircraft,now,theme["dark"],brightness=brightness,
                                     show_landmark_labels=theme["landmark_labels"],rain_radar=rain_radar,
-                                    reveal=show_radar,christmas=bool(holiday),fallback=fallback,local_traffic=local_traffic)
+                                    reveal=show_radar,christmas=bool(holiday),fallback=fallback,local_traffic=local_traffic,local_ceiling_ft=theme["local_ceiling_ft"])
             elif theme["mini"] and not theme["simple"] and mini_bounds is not None:
                 aircraft_map.render(*mini_bounds,aircraft,now,theme["dark"],mini=True,brightness=brightness,
-                                    show_landmark_labels=theme["landmark_labels"],rain_radar=rain_radar,christmas=bool(holiday),fallback=fallback,local_traffic=local_traffic)
+                                    show_landmark_labels=theme["landmark_labels"],rain_radar=rain_radar,christmas=bool(holiday),fallback=fallback,local_traffic=local_traffic,local_ceiling_ft=theme["local_ceiling_ft"])
             else:
                 aircraft_map.hide()
 
@@ -4851,7 +4911,7 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
                 theme["git_status"]=status
             redraw()
             return
-        if action in ("categories", "delay", "dimming", "dim_start", "dim_end"):
+        if action in ("categories", "delay", "dimming", "dim_start", "dim_end", "local_altitude"):
             menu_state["page"] = action
             redraw()
             return
@@ -4868,6 +4928,16 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
                 if not demo:
                     save_dimming(updated)
                 dim_value.set(updated["percent"])
+            redraw()
+            return
+        if action.startswith("local_alt:"):
+            change=action.split(":",1)[1]
+            if change!="noop":
+                updated=adjusted_local_traffic_ceiling(theme["local_ceiling_ft"],change)
+                if updated!=theme["local_ceiling_ft"]:
+                    theme["local_ceiling_ft"]=updated
+                    if not demo:
+                        save_local_traffic_ceiling(updated)
             redraw()
             return
         if action.startswith("delay:"):

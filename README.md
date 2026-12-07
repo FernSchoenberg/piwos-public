@@ -220,10 +220,14 @@ on crowded or small displays a pin may not fit, but the full radar roster still 
 While a radar or mini map is active, the public adsb.fi geographic endpoint also polls
 airborne traffic around the **airport coordinates in your own configuration** every ten seconds.
 The query radius covers the configured airport/KML overview; only fresh positioned non-watchlist
-contacts below 15,000 ft barometric altitude and inside both the overview and displayed viewport
-appear. Gray icons show the reported ICAO aircraft type and, on the full map when space permits,
-altitude; UNK indicates an unavailable type. Orange watched aircraft keep their registration
-labels. Both groups use approximate type-specific silhouettes (single-engine, twin, jet,
+contacts below the selected barometric altitude limit (15,000 ft by default) and inside
+both the overview and displayed viewport appear. Gray icons show the registration, reported
+flight identifier/callsign when distinct, ICAO aircraft type, and altitude on the full map
+when space permits. The broadcast identifier is not necessarily a commercial flight number.
+If registration is unavailable, the label shows the reported hex ID; UNK indicates an unavailable type.
+Use Menu → Local traffic altitude to adjust the limit from 1,000 to 65,000 ft in 1,000 or
+5,000 ft increments or reset to 15,000 ft. The setting is saved between restarts and applies
+immediately without additional API requests. Orange watched aircraft retain their registration labels. Both groups use approximate type-specific silhouettes (single-engine, twin, jet,
 airliner, helicopter, glider) rotated to reported track. Unknown types retain the generic icon.
 Non-watchlist traffic does not change zoom, trigger page rotation, enter the roster, get off-map
 pins or consume destination API requests. The shared ADS-B rate limiter protects both queries;
@@ -345,6 +349,7 @@ input is needed for the default display.
 | ATIS relay text | Toggle last cached Relay transcript; automatically hidden when used by main weather. |
 | Mini Map | Preview a small map while remaining on the weather dashboard. |
 | KML place labels | Toggle landmark labels. |
+| Local traffic altitude | **OPTIONAL INPUT:** maximum displayed non-watchlist barometric altitude (1,000–65,000 ft; default 15,000 ft). Saved across restarts; watched aircraft unaffected. |
 | Page switch delay | **OPTIONAL INPUT:** set automatic weather/radar cycle in seconds (1–300, default 15). |
 | Night dimming | **OPTIONAL INPUT:** adjust local start/end times (defaults 10 PM–4 AM), dimming percentage (0–90%, default 25%) and enable/disable. |
 | Simple Mode | Enlarged central weather/category; top-right exit button restores main view. |
