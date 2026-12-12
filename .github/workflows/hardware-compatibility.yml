@@ -1,0 +1,107 @@
+name: Hardware compatibility reports
+
+on:
+  issues:
+    types: [opened, edited]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Reviewed compatibility report issue number"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  validate:
+    if: github.event_name == 'issues' && startsWith(github.event.issue.title, '[Compatibility]:')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate report
+        id: report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh issue view "$ISSUE_NUMBER" --json number,title,body,state > "$RUNNER_TEMP/report.json"
+          python3 .github/scripts/compatibility_report.py "$RUNNER_TEMP/report.json"
+      - name: Label report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          REPORT_STATE: ${{ steps.report.outputs.state }}
+        run: |
+          gh label create hardware-compatibility --color 1D76DB --description "Hardware compatibility report" --force
+          gh label create compatibility-ready --color 0E8A16 --description "Complete successful report for maintainer review" --force
+          gh label create compatibility-needs-review --color FBCA04 --description "Needs correction or manual review" --force
+          gh issue edit "$ISSUE_NUMBER" --add-label hardware-compatibility
+          if [ "$REPORT_STATE" = eligible ]; then
+            gh issue edit "$ISSUE_NUMBER" --add-label compatibility-ready --remove-label compatibility-needs-review
+          else
+            gh issue edit "$ISSUE_NUMBER" --add-label compatibility-needs-review --remove-label compatibility-ready
+          fi
+
+  propose:
+    if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: read
+      pull-requests: write
+    concurrency:
+      group: compatibility-pr-${{ github.event.inputs.issue_number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare reviewed report
+        id: report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+        run: |
+          if ! [[ "$ISSUE_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Enter a numeric issue number." >&2
+            exit 1
+          fi
+          gh issue view "$ISSUE_NUMBER" --json number,title,body,state > "$RUNNER_TEMP/report.json"
+          python3 .github/scripts/compatibility_report.py "$RUNNER_TEMP/report.json" --apply
+      - name: Create README pull request
+        if: steps.report.outputs.state == 'updated'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          branch="compatibility/report-$ISSUE_NUMBER"
+          if [ -n "$(gh pr list --state open --head "$branch" --json number --jq '.[].number')" ]; then
+            echo "A pull request for this report already exists."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add README.md
+          git commit -m "Record hardware compatibility report #$ISSUE_NUMBER"
+          if [ -n "$(git ls-remote --heads origin "$branch")" ]; then
+            git fetch origin "$branch"
+            git diff --quiet FETCH_HEAD HEAD -- README.md || {
+              echo "Existing report branch differs; review it manually." >&2
+              exit 1
+            }
+          else
+            git push origin "HEAD:refs/heads/$branch"
+          fi
+          gh pr create --base "$BASE" --head "$branch" \
+            --title "Record hardware compatibility report #$ISSUE_NUMBER" \
+            --body "Closes #$ISSUE_NUMBER. Review the original report and confirm the README change before merging."
+      - name: Explain reports requiring manual review
+        if: steps.report.outputs.state != 'updated'
+        env:
+          REPORT_STATE: ${{ steps.report.outputs.state }}
+        run: echo "No README change proposed ($REPORT_STATE). Review the original report manually."

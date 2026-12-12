@@ -68,6 +68,13 @@ Successful testing does not mean every feature or RAM variant has been independe
 | Raspberry Pi Pico / Pico H / Pico W / Pico WH | 264 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
 | Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
 
+**Help improve this table:** [Submit a hardware compatibility report](https://github.com/FernSchoenberg/piwos-public/issues/new?template=hardware-compatibility.yml).
+A free GitHub account is required; no Git or Markdown knowledge is needed. Reports of
+successful runs, limitations and failures are welcome. Reports are reviewed before
+the table changes. For maintainers: review the report, then run the **Hardware compatibility
+reports** workflow manually with its issue number to propose a README pull request.
+Merge the pull request only after reviewing the evidence.
+
 Older 32-bit boards require a compatible 32-bit OS and may need a minimal desktop
 environment rather than the standard Desktop image. The 256 MB models in particular
 may have insufficient usable RAM once the operating system and graphics are loaded.

@@ -1,0 +1,110 @@
+name: Hardware compatibility report
+description: Share your Raspberry Pi test results.
+title: "[Compatibility]: "
+labels: ["hardware-compatibility"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing PIWOS! Reports are public and reviewed before the README changes.
+        Do not include passwords, API keys, IP addresses or private information.
+  - type: dropdown
+    id: model
+    attributes:
+      label: Raspberry Pi model
+      options:
+        - "Raspberry Pi 1 Model A"
+        - "Raspberry Pi 1 Model B"
+        - "Raspberry Pi 1 Model A+"
+        - "Raspberry Pi 1 Model B+"
+        - "Raspberry Pi 2 Model B"
+        - "Raspberry Pi 3 Model B"
+        - "Raspberry Pi 3 Model B+"
+        - "Raspberry Pi 3 Model A+"
+        - "Raspberry Pi 4 Model B (1 GB)"
+        - "Raspberry Pi 4 Model B (2 GB)"
+        - "Raspberry Pi 4 Model B (3 GB)"
+        - "Raspberry Pi 4 Model B (4 GB)"
+        - "Raspberry Pi 4 Model B (8 GB)"
+        - "Raspberry Pi 5"
+        - "Raspberry Pi Zero"
+        - "Raspberry Pi Zero W"
+        - "Raspberry Pi Zero WH"
+        - "Raspberry Pi Zero 2 W"
+        - "Raspberry Pi Zero 2 W with headers"
+        - "Raspberry Pi 400"
+        - "Raspberry Pi 500"
+        - "Raspberry Pi 500+"
+        - "Raspberry Pi Compute Module 1"
+        - "Raspberry Pi Compute Module 3 / 3 Lite"
+        - "Raspberry Pi Compute Module 3+ / 3+ Lite"
+        - "Raspberry Pi Compute Module 4 / 4 Lite"
+        - "Raspberry Pi Compute Module 4S / 4S Lite"
+        - "Raspberry Pi Compute Module 5 / 5 Lite"
+        - "Raspberry Pi Pico / Pico H / Pico W / Pico WH"
+        - "Raspberry Pi Pico 2 / Pico 2 W (including header variants)"
+        - "Other / not listed"
+    validations:
+      required: true
+  - type: dropdown
+    id: ram
+    attributes:
+      label: RAM capacity
+      description: Select installed RAM, not free RAM.
+      options:
+        - "256 MB"
+        - "512 MB"
+        - "1 GB"
+        - "2 GB"
+        - "3 GB"
+        - "4 GB"
+        - "8 GB"
+        - "16 GB"
+        - "264 KB SRAM"
+        - "520 KB SRAM"
+        - "Other / unknown"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Raspberry Pi OS Desktop, 64-bit, version
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: PIWOS version or commit
+      description: Run git rev-parse --short HEAD in the PIWOS directory if unsure.
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Test result
+      options:
+        - Ran successfully
+        - Ran with limitations
+        - Failed to run
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Test details
+      description: Include the exact hardware variant, features tested, test duration, and any limitations or errors.
+    validations:
+      required: true
+  - type: textarea
+    id: performance
+    attributes:
+      label: Optional performance measurements
+      description: CPU and RAM usage, resolution, radar performance, etc.
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation
+      options:
+        - label: I personally tested PIWOS on the hardware reported above.
+          required: true
