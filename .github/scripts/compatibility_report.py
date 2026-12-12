@@ -77,9 +77,9 @@ def higher_ram_estimates(section):
                              and cap not in tested and cap not in source), key=ram_size)
             if higher:
                 if len(options) == 1:
-                    base += f"; Very likely compatible — same model tested with {lowest}"
+                    base += "; Very likely compatible — same model tested with lower RAM capacity"
                 else:
-                    base += f"; Higher-RAM options ({', '.join(higher)}) — very likely compatible; same model tested with {lowest}"
+                    base += "; Higher-RAM options — very likely compatible; same model tested with lower RAM capacity"
         if base != original:
             cells[2] = base
             ending = "\n" if lines[index].endswith("\n") else ""
