@@ -1,0 +1,70 @@
+"""Offline regression tests for compatibility-report RAM inference."""
+import importlib.util
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+SPEC = importlib.util.spec_from_file_location("compatibility_report", HERE / "compatibility_report.py")
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+
+
+def fixture(rows):
+    return MODULE.START + "\n\n" + "\n".join(rows) + "\n\n" + MODULE.END + "\n"
+
+
+def issue(model, ram, result="Ran successfully", number=42):
+    data = {
+        "Raspberry Pi model": model, "RAM capacity": ram,
+        "Operating system": "Raspberry Pi OS", "PIWOS version or commit": "abc1234",
+        "Test result": result, "Test details": "Weather and radar worked",
+        "Confirmation": MODULE.CONFIRM,
+    }
+    return {"title": "[Compatibility]: Test", "state": "OPEN", "number": number,
+            "body": "\n\n".join(f"### {key}\n\n{value}" for key, value in data.items())}
+
+
+class CompatibilityTests(unittest.TestCase):
+    def test_higher_ram_only(self):
+        original = fixture([
+            "| Raspberry Pi 4 Model B (1 GB) | 1 GB | Likely |  |",
+            "| Raspberry Pi 4 Model B (2 GB) | 2 GB | Likely |  |",
+            "| Raspberry Pi 4 Model B (4 GB) | 4 GB | Likely | ✅ |",
+            "| Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely |  |",
+            "| Raspberry Pi 5 | 1 / 2 / 4 / 8 / 16 GB | Likely |  |",
+        ])
+        report = issue("Raspberry Pi 4 Model B (2 GB)", "2 GB")
+        state, result = MODULE.evaluate(report, original, apply=True)
+        self.assertEqual(state, "updated")
+        self.assertIn("| Raspberry Pi 4 Model B (2 GB) | 2 GB | Likely | ✅ |", result)
+        self.assertIn("| Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely; Very likely compatible — same model tested with 2 GB |  |", result)
+        self.assertIn("| Raspberry Pi 4 Model B (1 GB) | 1 GB | Likely |  |", result)
+        self.assertIn("| Raspberry Pi 4 Model B (4 GB) | 4 GB | Likely | ✅ |", result)
+        self.assertIn("| Raspberry Pi 5 | 1 / 2 / 4 / 8 / 16 GB | Likely |  |", result)
+        self.assertEqual(MODULE.higher_ram_estimates(result), result)
+        self.assertEqual(MODULE.evaluate(report, original, apply=False), ("eligible", original))
+        self.assertEqual(MODULE.evaluate(issue("Raspberry Pi 4 Model B (2 GB)", "2 GB", "Failed to run"), original, apply=True), ("manual-review", original))
+
+    def test_grouped_options_and_repeated_tests(self):
+        original = fixture(["| Raspberry Pi 5 | 1 / 2 / 4 / 8 / 16 GB | Likely |  |"])
+        _, first = MODULE.evaluate(issue("Raspberry Pi 5", "4 GB"), original, apply=True)
+        self.assertIn("Higher-RAM options (8 GB, 16 GB) — very likely compatible; same model tested with 4 GB", first)
+        _, second = MODULE.evaluate(issue("Raspberry Pi 5", "8 GB", number=43), first, apply=True)
+        self.assertIn("Higher-RAM options (16 GB) — very likely compatible; same model tested with 4 GB", second)
+        self.assertNotIn("Higher-RAM options (8 GB, 16 GB)", second)
+        self.assertIn("✅ 4 GB [#42]", second)
+        self.assertIn("8 GB [#43]", second)
+        self.assertEqual(MODULE.higher_ram_estimates(second), second)
+
+    def test_no_cross_model_inference(self):
+        original = fixture([
+            "| Raspberry Pi 1 Model B | 256 / 512 MB | Possibly |  |",
+            "| Raspberry Pi 1 Model B+ | 512 MB | Possibly |  |",
+        ])
+        _, result = MODULE.evaluate(issue("Raspberry Pi 1 Model B", "256 MB"), original, apply=True)
+        self.assertIn("Higher-RAM options (512 MB)", result)
+        self.assertIn("| Raspberry Pi 1 Model B+ | 512 MB | Possibly |  |", result)
+
+
+if __name__ == "__main__":
+    unittest.main()

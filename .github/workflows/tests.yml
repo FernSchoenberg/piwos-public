@@ -18,6 +18,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Run offline tests
         run: python3 piwos.py --test
+      - name: Test compatibility reports
+        run: python3 .github/scripts/test_compatibility_report.py
       - name: Test fetched-revision updater
         shell: bash
         run: |

@@ -31,6 +31,62 @@ def capacities(value):
     return {p if " " in p else p + " " + unit.group(1) for p in parts}
 
 
+def ram_size(value):
+    match = re.fullmatch(r"(\d+) (GB|MB|KB SRAM)", value)
+    if not match:
+        raise ValueError("Invalid RAM capacity")
+    return int(match[1]) * {"GB": 1024**2, "MB": 1024, "KB SRAM": 1}[match[2]]
+
+
+def model_family(model):
+    # Strip only a RAM suffix, never a model revision such as B+ or 4S.
+    return re.sub(r" \(\d+ (?:GB|MB)\)$", "", model)
+
+
+def higher_ram_estimates(section):
+    """Recompute inferred estimates from recorded successful hardware tests."""
+    rows = []
+    evidence = {}
+    for index, line in enumerate(section.splitlines(keepends=True)):
+        if not line.startswith("| Raspberry Pi ") or line.startswith("| Raspberry Pi model |"):
+            continue
+        cells = [cell.strip() for cell in line.split("|")[1:-1]]
+        if len(cells) != 4:
+            continue
+        model, ram, estimate, status = cells
+        options = capacities(ram)
+        family = model_family(model)
+        tested = set()
+        if status.startswith("✅"):
+            if len(options) == 1:
+                tested = options.copy()
+            else:
+                # Grouped rows record the reported RAM alongside each issue link.
+                tested = set(re.findall(r"(\d+ (?:GB|MB|KB SRAM)) \[#\d+\]", status)) & options
+        if tested:
+            evidence.setdefault(family, set()).update(tested)
+        rows.append((index, cells, options, family, tested))
+    lines = section.splitlines(keepends=True)
+    for index, cells, options, family, tested in rows:
+        original = cells[2]
+        base = re.sub(r"; (?:Very likely compatible — same model tested with .*|Higher-RAM options .* — very likely compatible; same model tested with .*)$", "", original)
+        source = evidence.get(family, set())
+        if source and not base.startswith("❌"):
+            lowest = min(source, key=ram_size)
+            higher = sorted((cap for cap in options if ram_size(cap) > ram_size(lowest)
+                             and cap not in tested and cap not in source), key=ram_size)
+            if higher:
+                if len(options) == 1:
+                    base += f"; Very likely compatible — same model tested with {lowest}"
+                else:
+                    base += f"; Higher-RAM options ({', '.join(higher)}) — very likely compatible; same model tested with {lowest}"
+        if base != original:
+            cells[2] = base
+            ending = "\n" if lines[index].endswith("\n") else ""
+            lines[index] = "| " + " | ".join(cells) + " |" + ending
+    return "".join(lines)
+
+
 def evaluate(issue, readme, apply=False):
     if not issue.get("title", "").startswith("[Compatibility]:"):
         raise ValueError("Not a compatibility report")
@@ -86,7 +142,8 @@ def evaluate(issue, readme, apply=False):
     if section.count(line) != 1:
         raise ValueError("Ambiguous table row")
     updated = "| " + " | ".join(cells) + " |"
-    return "updated", readme[:start] + section.replace(line, updated, 1) + readme[end:]
+    revised = higher_ram_estimates(section.replace(line, updated, 1))
+    return "updated", readme[:start] + revised + readme[end:]
 
 
 def main():

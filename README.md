@@ -34,6 +34,9 @@ The estimates below assume a compatible Raspberry Pi OS installation, Python/Tki
 a display and network access. They are based on hardware capabilities, not benchmarks.
 **Tested on hardware:** ✅ = PIWOS has been successfully run on the listed hardware in a test environment. A blank cell means it has not yet been tested, not that it is incompatible or failed a test.
 Successful testing does not mean every feature or RAM variant has been independently tested.
+Higher-RAM variants of the same model are considered very likely compatible when a lower-RAM
+variant has passed testing; this is an inference, not a hardware test. The testing column remains
+blank for untested rows. For grouped RAM options, the note identifies which higher capacities are inferred.
 
 | Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
 | --- | --- | --- | --- |
@@ -49,7 +52,7 @@ Successful testing does not mean every feature or RAM variant has been independe
 | Raspberry Pi 4 Model B (2 GB) | 2 GB | Likely |  |
 | Raspberry Pi 4 Model B (3 GB) | 3 GB | Likely |  |
 | Raspberry Pi 4 Model B (4 GB) | 4 GB | Likely | ✅ |
-| Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely |  |
+| Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely; Very likely compatible — same model tested with 4 GB |  |
 | Raspberry Pi 5 | 1 / 2 / 4 / 8 / 16 GB | Likely |  |
 | Raspberry Pi Zero | 512 MB | Possibly; basic weather only, USB network adapter needed |  |
 | Raspberry Pi Zero W | 512 MB | Possibly; basic weather only |  |
