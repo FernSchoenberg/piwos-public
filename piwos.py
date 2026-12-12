@@ -1261,6 +1261,12 @@ def check_internet():
             pass
     return "Unreachable"
 
+def adsb_icon_metadata(record):
+    flags = record.get("dbFlags")
+    return {"military": isinstance(flags, int) and not isinstance(flags, bool) and bool(flags & 1),
+            "category": str(record.get("category") or "").upper()[:2]}
+
+
 def adsb_type_code(record):
     code=str(record.get("t") or "").strip().upper()
     return code if re.fullmatch(r"[A-Z0-9]{2,4}",code) else None
@@ -1315,7 +1321,7 @@ def parse_adsb(payload, now, watch_map):
             ident = reg
         row = dict(reg=reg, ident=ident, altitude=alt, speed=number(ac.get("gs"), 0, 1000),
                    track=number(ac.get("track"), 0, 360), lat=lat, lon=lon,
-                   seen=seen, seen_pos=seen_pos, type_code=adsb_type_code(ac))
+                   seen=seen, seen_pos=seen_pos, type_code=adsb_type_code(ac), **adsb_icon_metadata(ac))
         if reg not in found or seen < found[reg]["seen"]:
             found[reg] = row
     # If reports disagree, don't infer landing while an airborne report exists.
@@ -1348,7 +1354,7 @@ def parse_local_adsb(payload,now,watch_map):
             ident=None
         row=dict(reg=reg if re.fullmatch(r"[A-Z0-9-]{1,12}",reg) and reg.strip("-") else hex_id.upper(),
                  ident=ident,hex=hex_id,altitude=alt,lat=lat,lon=lon,seen=seen,seen_pos=seen_pos,
-                 track=number(ac.get("track"),0,360),type_code=adsb_type_code(ac))
+                 track=number(ac.get("track"),0,360),type_code=adsb_type_code(ac), **adsb_icon_metadata(ac))
         if hex_id not in found or seen<found[hex_id]["seen"]:
             found[hex_id]=row
     return Sample(valid,{"aircraft":list(found.values())})
@@ -2570,6 +2576,122 @@ def aircraft_icon_points(x,y,size,track,type_code=None):
                                y+size*(-forward*math.cos(a)+side*math.sin(a)))]
 
 
+AIRCRAFT_ASSETS = ("ga-single", "ga-multi", "military", "airliner", "helicopter", "sleigh")
+
+
+def aircraft_asset_kind(ac):
+    """Best-effort five-way classification using type and ADS-B metadata."""
+    code = (ac.get("type_code") or "").upper()
+    style = aircraft_icon_style(code)
+    if (ac.get("category") == "A7" or style == "helicopter" or
+            re.fullmatch(r"(?:B47G|B06T|B105|B205|B206|B212|B214|B222|B230|B430|B47J|BK17|EC30|EC35|EC45|EC55|EC75|A119|A149|A169|A189|AS32|AS3B|S61|S64|S65|S70|H60|H64|H47|UH1|UH60|CH47|MI8|MI17|MI24|MD52|MD60|MD90|HUCO|EN28|G2CA|CABR)", code)):
+        return "helicopter"
+    if ac.get("military") or re.fullmatch(r"(?:F14|F15|F16|F18|F22|F35|F4|F5|A10|B1|B2|B52|C130|C17|C5M|K35R|K35E|KC10|KC46|E3|E6|E8|T38|T6|T45|P8|P3|U2|EUFI|RFAL|MIG[0-9]|SU[0-9]+|A400|C27J|V22)", code):
+        return "military"
+    if style == "airliner" or re.fullmatch(r"(?:A3[0-9][0-9N]|B7[0-9][A-Z0-9]|BCS[13]|E[12][789][0-9]|CRJ[0-9]|DHC8|DH8[A-D]|AT[47][0-9]|SF34|F70|F100|RJ[178][0-9]|BAE[0-9]|IL[0-9]+|TU[0-9]+)", code):
+        return "airliner"
+    if code in ("SF50", "PC12", "PC21", "C208", "TBM7", "TBM8", "TBM9"):
+        return "ga-single"
+    if style in ("twin", "jet") or re.fullmatch(r"(?:C3[0-9][0-9]|C4[0-9][0-9]|PC24|P180|PA31|PA34|PA44|BE[0-9]{2}|DA42|DA62|LJ[0-9]+|GLF[0-9]|GLEX|G[0-9]{2,3}|CL[0-9]+)", code):
+        return "ga-multi"
+    return "ga-single"
+
+
+@lru_cache(maxsize=6)
+def aircraft_asset_pixels(kind):
+    """Load bundled transparent RGBA sprites once; no external dependency."""
+    if kind not in AIRCRAFT_ASSETS:
+        raise ValueError("Unknown aircraft sprite")
+    name = "assets/aircraft/" + kind + ".png"
+    if is_staged_update_test():
+        raw = subprocess.check_output(["git", "show", "FETCH_HEAD:" + name], timeout=10)
+    else:
+        raw = Path(__file__).resolve().with_name("assets").joinpath("aircraft",kind+".png").read_bytes()
+    if raw[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("Invalid sprite PNG")
+    pos, chunks, width, height = 8, [], 0, 0
+    while pos + 12 <= len(raw):
+        length = struct.unpack_from(">I",raw,pos)[0]
+        tag = raw[pos+4:pos+8]
+        data = raw[pos+8:pos+8+length]
+        if tag == b"IHDR":
+            width,height,depth,color,comp,filt,interlace = struct.unpack(">IIBBBBB",data)
+            if (width,height,depth,color,comp,filt,interlace) != (48,48,8,6,0,0,0):
+                raise ValueError("Unexpected sprite format")
+        elif tag == b"IDAT":
+            chunks.append(data)
+        elif tag == b"IEND":
+            break
+        pos += length+12
+    decoded = zlib.decompress(b"".join(chunks))
+    stride = width*4+1
+    if not width or len(decoded) != stride*height or any(decoded[y*stride] for y in range(height)):
+        raise ValueError("Unexpected sprite scanlines")
+    return width, b"".join(decoded[y*stride+1:(y+1)*stride] for y in range(height))
+
+
+@lru_cache(maxsize=768)
+def aircraft_sprite_png(kind, diameter, angle, fill, outline):
+    """Rotate and tint artwork only on cache misses, using the standard library."""
+    n, pixels = aircraft_asset_pixels(kind)
+    f, o = bytes.fromhex(fill[1:]), bytes.fromhex(outline[1:])
+    a = math.radians(angle)
+    c, sn = math.cos(a), math.sin(a)
+    center, scale, origin = (diameter-1)/2, n/diameter, (n-1)/2
+    rows = bytearray()
+    for y in range(diameter):
+        rows.append(0)
+        for x in range(diameter):
+            dx,dy = (x-center)*scale,(y-center)*scale
+            sx,sy = round(origin+dx*c+dy*sn),round(origin-dx*sn+dy*c)
+            if 0 <= sx < n and 0 <= sy < n:
+                i = (sy*n+sx)*4
+                r,g,b,alpha = pixels[i:i+4]
+                rgb = f if kind == "sleigh" else tuple((f[j]*r+o[j]*(255-r))//255 for j in range(3))
+                rows.extend((*rgb,alpha))
+            else:
+                rows.extend((0,0,0,0))
+    return (b"\x89PNG\r\n\x1a\n"+
+            radar_png_chunk(b"IHDR",struct.pack(">IIBBBBB",diameter,diameter,8,6,0,0,0))+
+            radar_png_chunk(b"IDAT",zlib.compress(rows,3))+radar_png_chunk(b"IEND",b""))
+
+
+def draw_aircraft_sprite(canvas,x,y,size,track,ac,fill,outline,tag,holiday=None):
+    """Keep Tk images alive for visible items; retain vector fallback."""
+    raw = canvas.canvas if isinstance(canvas, DimDrawing) else canvas
+    if track is not None and hasattr(raw,"tk"):
+        import tkinter as tk
+        try:
+            brightness = canvas.brightness if isinstance(canvas, DimDrawing) else 1.0
+            kind = "sleigh" if holiday else aircraft_asset_kind(ac)
+            color = "#e53935" if holiday else fill
+            key = (kind,max(12,min(64,round(size*2.8))),round(track/5)*5%360,
+                   dim_color(color,brightness),dim_color(outline,brightness))
+            if not hasattr(raw,"_aircraft_sprite_cache"):
+                raw._aircraft_sprite_cache = OrderedDict()
+                raw._aircraft_sprite_refs = []
+            cache = raw._aircraft_sprite_cache
+            if key not in cache:
+                png = aircraft_sprite_png(*key)
+                cache[key] = tk.PhotoImage(master=raw,data=base64.b64encode(png).decode("ascii"))
+            cache.move_to_end(key)
+            image = cache[key]
+            raw._aircraft_sprite_refs.append(image)
+            while len(cache)>768:
+                cache.popitem(last=False)
+            canvas.create_image(x,y,image=image,anchor="center",tags=tag)
+            return
+        except (OSError,ValueError,RuntimeError,tk.TclError,struct.error,zlib.error):
+            pass
+    if track is None:
+        canvas.create_oval(x-size/2,y-size/2,x+size/2,y+size/2,fill=fill,outline=outline,tags=tag)
+    elif holiday:
+        holiday.draw_sleigh(canvas,x,y,size,track,tag)
+    else:
+        canvas.create_polygon(*aircraft_icon_points(x,y,size,track,ac.get("type_code")),
+                              fill=fill,outline=outline,width=1,tags=tag)
+
+
 def aircraft_relative_position(lat,lon):
     """Great-circle distance and compass bearing from the configured airport."""
     p1,p2=math.radians(LAT),math.radians(lat)
@@ -2669,12 +2791,7 @@ def draw_offmap_aircraft(canvas,w,h,view,aircraft,fs,occupied,tag,holiday=None,m
         canvas.create_rectangle(x1,y1,x2,y2,fill="#172630",outline=orange,width=1.5,tags=tag)
         cx,cy=x1+icon/2+3,(y1+y2)/2
         size=max(5,min(9,font*.72))
-        if track is None:
-            canvas.create_oval(cx-size/2,cy-size/2,cx+size/2,cy+size/2,fill=orange,outline="",tags=tag)
-        elif holiday:
-            holiday.draw_sleigh(canvas,cx,cy,size,track,tag)
-        else:
-            canvas.create_polygon(*aircraft_icon_points(cx,cy,size,track,ac.get("type_code")),fill=orange,outline="#483a21",width=1,tags=tag)
+        draw_aircraft_sprite(canvas,cx,cy,size,track,ac,orange,"#483a21",tag,holiday)
         side=edge[0]
         mx,my=(x1+x2)/2,(y1+y2)/2
         # Outward triangle points away from the map even if the card had
@@ -2710,7 +2827,7 @@ def local_traffic_labels(ac,mini):
     return tuple(dict.fromkeys(variants))
 
 
-def draw_local_traffic(canvas,w,h,view,aircraft,fs,occupied,tag,dark,mini):
+def draw_local_traffic(canvas,w,h,view,aircraft,fs,occupied,tag,dark,mini,holiday=None):
     fg,panel,edge=("#d7e3eb","#172630","#8498a4") if dark else ("#425969","#f5f9fb","#718896")
     size=max(5,min(10,fs*.62))
     lfs=max(7,fs-2)
@@ -2729,11 +2846,7 @@ def draw_local_traffic(canvas,w,h,view,aircraft,fs,occupied,tag,dark,mini):
         if overlaps(bounds,fixed):
             continue
         track=ac.get("track")
-        if track is None:
-            canvas.create_oval(x-size/2,y-size/2,x+size/2,y+size/2,fill=fg,outline=edge,tags=tag)
-        else:
-            canvas.create_polygon(*aircraft_icon_points(x,y,size,track,ac.get("type_code")),
-                                  fill=fg,outline=edge,width=1,tags=tag)
+        draw_aircraft_sprite(canvas,x,y,size,track,ac,fg,edge,tag,holiday)
         occupied.append(bounds)
         plotted.append((ac,x,y))
     for ac,x,y in plotted:
@@ -2761,6 +2874,8 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
     canvas = DimDrawing(canvas,brightness)
     tag = "map_overlay"
     canvas.delete(tag)
+    if hasattr(canvas.canvas,"_aircraft_sprite_refs"):
+        canvas.canvas._aircraft_sprite_refs.clear()
     pad = max(6, min(17, int(min(w,h)*.025)))
     fs = max(8, min(17, int(min(w,h)*.027)))
     fg, panel, accent = ("#f3f7fa", "#172630", "#67e8bc") if dark else (
@@ -2884,17 +2999,9 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
     for i, ac, x, y in symbols:
         size = max(6, min(13, fs*.78))
         track=ac["track"]
-        if holiday:
-            holiday.draw_sleigh(canvas,x,y,size,track,tag)
-            size*=1.4
-        elif track is None:
-            canvas.create_oval(x-size/2,y-size/2,x+size/2,y+size/2,
-                               fill="#ffb13b",outline="#483a21",width=2,tags=tag)
-        else:
-            coords = aircraft_icon_points(x,y,size,track,ac.get("type_code"))
-            canvas.create_polygon(*coords,fill="#ffb13b",outline="#483a21",width=1.4,tags=tag)
-            if aircraft_icon_style(ac.get("type_code"))!="generic":
-                size*=1.35
+        draw_aircraft_sprite(canvas,x,y,size,track,ac,"#ffb13b","#483a21",tag,holiday)
+        if track is not None:
+            size *= 1.4
         occupied.append((x-size-2,y-size-2,x+size+2,y+size+2))
         label = ac["reg"]
         if not mini:
@@ -2982,7 +3089,7 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
         txt(w-pad-3,h-ah-5,text,status_size,anchor="se",bold=True)
     # Pins avoid the roster, attribution, weather-source star and other cards.
     draw_offmap_aircraft(canvas,w,h,view,offscreen,fs,occupied,tag,holiday,mini)
-    draw_local_traffic(canvas,w,h,view,local_traffic,fs,occupied,tag,dark,mini)
+    draw_local_traffic(canvas,w,h,view,local_traffic,fs,occupied,tag,dark,mini,holiday)
 
 
 class AircraftMap:
