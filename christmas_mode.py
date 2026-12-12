@@ -5,7 +5,9 @@ No feed, aircraft position, weather calculation, or flight category is changed.
 """
 import math
 import os
+import random
 import tempfile
+import time
 from pathlib import Path
 
 SETTING = Path.home() / ".config" / "piwos-public" / "christmas-mode"
@@ -197,7 +199,56 @@ def holiday_remark(code, nearby_rain, flashes):
     """
     if code not in (0,1,2,3) or nearby_rain or flashes:
         return ""
-    return "Holiday remark: Reindeer in vicinity"
+    return _remark_rotation.current()
+
+
+HOLIDAY_REMARKS = (
+    "Reindeer in vicinity",
+    "Santa sleigh traffic",
+    "Rudolph on weather watch",
+    "Candy cane clouds",
+    "Scattered Christmas cheer",
+    "Overcast with holiday magic",
+    "Elves on weather duty",
+    "North Pole sparkle",
+    "Gingerbread in vicinity",
+    "Sleigh bells in the distance",
+    "Mistletoe watch",
+    "Festive flurries of cheer",
+    "Hot cocoa conditions",
+    "Christmas spirit aloft",
+    "Sugarplum skies",
+    "Workshop lights twinkling",
+    "Snow globe sparkle",
+    "Peppermint in the air",
+    "Reindeer on standby",
+    "Holiday magic in vicinity",
+)
+REMARK_INTERVAL = 30  # seconds
+
+
+class RemarkRotation:
+    """Shuffle each full cycle, with no consecutive duplicate at its boundary."""
+    def __init__(self, rng=None):
+        self.rng = rng if rng is not None else random.Random()
+        self.remaining = []
+        self.previous = None
+        self.next_change = 0
+
+    def current(self, now=None):
+        now = time.monotonic() if now is None else now
+        if self.previous is None or now >= self.next_change:
+            if not self.remaining:
+                self.remaining = list(HOLIDAY_REMARKS)
+                self.rng.shuffle(self.remaining)
+                if self.remaining[-1] == self.previous:
+                    self.remaining[-1], self.remaining[0] = self.remaining[0], self.remaining[-1]
+            self.previous = self.remaining.pop()
+            self.next_change = now + REMARK_INTERVAL
+        return self.previous
+
+
+_remark_rotation = RemarkRotation()
 
 
 def draw_reindeer(canvas, cx, cy, size, dark):
