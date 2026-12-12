@@ -32,10 +32,10 @@ These are estimates, not measured minimum hardware requirements. Actual usage va
 
 The estimates below assume a compatible Raspberry Pi OS installation, Python/Tkinter,
 a display and network access. They are based on hardware capabilities, not benchmarks.
-**Estimate verified by testing:** ✅ = testing has confirmed the compatibility estimate; a blank cell means the estimate has not yet been verified. A blank cell does not indicate a failed test.
-Verification does not mean every feature or RAM variant has been independently tested.
+**Tested on hardware:** ✅ = PIWOS has been successfully run on the listed hardware in a test environment. A blank cell means it has not yet been tested, not that it is incompatible or failed a test.
+Successful testing does not mean every feature or RAM variant has been independently tested.
 
-| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Estimate verified by testing |
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
 | --- | --- | --- | --- |
 | Raspberry Pi 1 Model A | 256 MB | Possibly; lightweight desktop and basic weather only |  |
 | Raspberry Pi 1 Model B | 256 / 512 MB | Possibly; basic weather only, very limited resources |  |
