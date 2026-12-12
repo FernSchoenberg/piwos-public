@@ -224,7 +224,7 @@ HOLIDAY_REMARKS = (
     "Reindeer on standby",
     "Holiday magic in vicinity",
 )
-REMARK_INTERVAL = 30  # seconds
+REMARK_INTERVAL = 120  # seconds
 
 
 class RemarkRotation:
