@@ -2590,7 +2590,7 @@ def aircraft_asset_kind(ac):
         return "military"
     if style == "airliner" or re.fullmatch(r"(?:A3[0-9][0-9N]|B7[0-9][A-Z0-9]|BCS[13]|E[12][789][0-9]|CRJ[0-9]|DHC8|DH8[A-D]|AT[47][0-9]|SF34|F70|F100|RJ[178][0-9]|BAE[0-9]|IL[0-9]+|TU[0-9]+)", code):
         return "airliner"
-    if code in ("SF50", "PC12", "PC21", "C208", "TBM7", "TBM8", "TBM9"):
+    if style in ("single", "glider") or code in ("SF50", "PC12", "PC21", "C208", "TBM7", "TBM8", "TBM9"):
         return "ga-single"
     if style in ("twin", "jet") or re.fullmatch(r"(?:C3[0-9][0-9]|C4[0-9][0-9]|PC24|P180|PA31|PA34|PA44|BE[0-9]{2}|DA42|DA62|LJ[0-9]+|GLF[0-9]|GLEX|G[0-9]{2,3}|CL[0-9]+)", code):
         return "ga-multi"
@@ -2681,7 +2681,7 @@ def draw_aircraft_sprite(canvas,x,y,size,track,ac,fill,outline,tag,holiday=None)
                 cache.popitem(last=False)
             canvas.create_image(x,y,image=image,anchor="center",tags=tag)
             return
-        except (OSError,ValueError,RuntimeError,tk.TclError,struct.error,zlib.error):
+        except (OSError,ValueError,RuntimeError,AttributeError,TypeError,tk.TclError,struct.error,zlib.error):
             pass
     if track is None:
         canvas.create_oval(x-size/2,y-size/2,x+size/2,y+size/2,fill=fill,outline=outline,tags=tag)
