@@ -365,6 +365,14 @@ Preview modes hold weather rather than automatic radar cycling; disable tests an
 to rotation. Christmas Mode never changes the configured location, observations or measured aircraft
 positions. Significant weather retains the ordinary icon, and actual conditions remain in text.
 
+Aircraft markers use six bundled transparent PNGs in `assets/aircraft/`: single-engine GA,
+multi-engine GA (twin silhouette), military, airliner, helicopter, and the Christmas-only sleigh.
+Reported type codes and available ADS-B metadata determine the class; unknown types use a neutral
+single-engine silhouette. Images are tinted for the existing map colors and dimming, rotated to
+the nearest five degrees of reported track, and cached. Contacts without track retain a dot.
+No additional Python dependency or runtime asset download is required.
+
+
 ## 8. Updates, persistence and troubleshooting
 
 The launcher checks GitHub at start and every five minutes, installs only a clean fast-forward update
