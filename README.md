@@ -10,11 +10,27 @@
 >
 > PIWOS is not listed among the preflight briefing resources in [FAA AC 91-92, Appendix A](https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_91-92.pdf#page=17) and should not be relied upon to satisfy either preflight or in-flight weather requirements. Obtain and verify current weather through official FAA/NWS sources, such as Flight Service or the Aviation Weather Center.
 
+## Requirements
+
+| Component | Requirement |
+| --- | --- |
+| Hardware | Raspberry Pi with a connected display and suitable power supply. |
+| Operating system | Raspberry Pi OS Desktop; 64-bit recommended. |
+| Python | Python 3.10 or later recommended, with Tkinter (`python3-tk`). |
+| Internet | Required for live weather, aircraft tracking, map tiles and GitHub updates. |
+| Software | Git and timezone data (`tzdata`); ecCodes and netCDF4 are optional for airport-METAR-only use and needed for supported regional weather features. |
+
+### Estimated CPU and RAM usage
+
+- **CPU:** On a Raspberry Pi 4, the weather screen alone may use a few percent of one CPU core. Radar and aircraft tracking can increase CPU usage.
+- **RAM:** The weather screen alone may use approximately 150 MB of RAM. Allow additional memory for radar, aircraft tracking and Raspberry Pi OS Desktop.
+- **Older Raspberry Pi models:** Running PIWOS on an original Raspberry Pi Model A/B with 256 MB of RAM may be possible, but has not been verified. This is not an established minimum requirement.
+
+These are estimates, not measured minimum hardware requirements. Actual usage varies with display resolution, enabled features and aircraft activity.
+
 A Raspberry Pi aviation-style weather and aircraft display for **your own configured airport**.
 It displays the airport's current observations, flight category, UTC and local times, daylight
 events, lightning, precipitation radar, and an optional aircraft watchlist.
-
-**Estimated usage on a Raspberry Pi 4** — The weather screen alone may use ~150 MB of RAM and a few percent of one CPU core. Radar and aircraft tracking can use more. Allow extra memory for Raspberry Pi OS. Regardless, it is likely this will run on a Raspberry Pi A/B 256mb
 
 **Setup legend (used throughout this guide)**
 
