@@ -32,41 +32,41 @@ These are estimates, not measured minimum hardware requirements. Actual usage va
 
 The estimates below assume a compatible Raspberry Pi OS installation, Python/Tkinter,
 a display and network access. They are based on hardware capabilities, not benchmarks.
-**Confirmed by testing:** ✅ = tested successfully; ❌ = not yet confirmed by testing.
-A check does not mean every feature or RAM variant has been independently tested.
+**Estimate verified by testing:** ✅ = testing has confirmed the compatibility estimate; a blank cell means the estimate has not yet been verified. A blank cell does not indicate a failed test.
+Verification does not mean every feature or RAM variant has been independently tested.
 
-| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Confirmed by testing |
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Estimate verified by testing |
 | --- | --- | --- | --- |
-| Raspberry Pi 1 Model A | 256 MB | Possibly; lightweight desktop and basic weather only | ❌ |
-| Raspberry Pi 1 Model B | 256 / 512 MB | Possibly; basic weather only, very limited resources | ❌ |
-| Raspberry Pi 1 Model A+ | 256 / 512 MB | Possibly; basic weather only | ❌ |
-| Raspberry Pi 1 Model B+ | 512 MB | Possibly; basic weather only | ❌ |
-| Raspberry Pi 2 Model B | 1 GB | Likely; radar may be slow | ❌ |
-| Raspberry Pi 3 Model B | 1 GB | Likely | ❌ |
-| Raspberry Pi 3 Model B+ | 1 GB | Likely | ❌ |
-| Raspberry Pi 3 Model A+ | 512 MB | Likely with a lightweight desktop; limited radar performance | ❌ |
-| Raspberry Pi 4 Model B (1 GB) | 1 GB | Likely | ❌ |
-| Raspberry Pi 4 Model B (2 GB) | 2 GB | Likely | ❌ |
-| Raspberry Pi 4 Model B (3 GB) | 3 GB | Likely | ❌ |
+| Raspberry Pi 1 Model A | 256 MB | Possibly; lightweight desktop and basic weather only |  |
+| Raspberry Pi 1 Model B | 256 / 512 MB | Possibly; basic weather only, very limited resources |  |
+| Raspberry Pi 1 Model A+ | 256 / 512 MB | Possibly; basic weather only |  |
+| Raspberry Pi 1 Model B+ | 512 MB | Possibly; basic weather only |  |
+| Raspberry Pi 2 Model B | 1 GB | Likely; radar may be slow |  |
+| Raspberry Pi 3 Model B | 1 GB | Likely |  |
+| Raspberry Pi 3 Model B+ | 1 GB | Likely |  |
+| Raspberry Pi 3 Model A+ | 512 MB | Likely with a lightweight desktop; limited radar performance |  |
+| Raspberry Pi 4 Model B (1 GB) | 1 GB | Likely |  |
+| Raspberry Pi 4 Model B (2 GB) | 2 GB | Likely |  |
+| Raspberry Pi 4 Model B (3 GB) | 3 GB | Likely |  |
 | Raspberry Pi 4 Model B (4 GB) | 4 GB | ✅ | ✅ |
-| Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely | ❌ |
-| Raspberry Pi 5 | 1 / 2 / 4 / 8 / 16 GB | Likely | ❌ |
-| Raspberry Pi Zero | 512 MB | Possibly; basic weather only, USB network adapter needed | ❌ |
-| Raspberry Pi Zero W | 512 MB | Possibly; basic weather only | ❌ |
-| Raspberry Pi Zero WH | 512 MB | Possibly; basic weather only | ❌ |
-| Raspberry Pi Zero 2 W | 512 MB | Likely with a lightweight desktop; limited radar performance | ❌ |
-| Raspberry Pi Zero 2 W with headers | 512 MB | Likely with a lightweight desktop; limited radar performance | ❌ |
-| Raspberry Pi 400 | 4 GB | Likely | ❌ |
-| Raspberry Pi 500 | 8 GB | Likely | ❌ |
-| Raspberry Pi 500+ | 16 GB | Likely | ❌ |
-| Raspberry Pi Compute Module 1 | 512 MB | Possibly; basic weather only | ❌ |
-| Raspberry Pi Compute Module 3 / 3 Lite | 1 GB | Likely | ❌ |
-| Raspberry Pi Compute Module 3+ / 3+ Lite | 1 GB | Likely | ❌ |
-| Raspberry Pi Compute Module 4 / 4 Lite | 1 / 2 / 4 / 8 GB | Likely | ❌ |
-| Raspberry Pi Compute Module 4S / 4S Lite | 1 / 2 / 4 / 8 GB | Likely | ❌ |
-| Raspberry Pi Compute Module 5 / 5 Lite | 2 / 4 / 8 / 16 GB | Likely | ❌ |
-| Raspberry Pi Pico / Pico H / Pico W / Pico WH | 264 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application | ❌ |
-| Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application | ❌ |
+| Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely |  |
+| Raspberry Pi 5 | 1 / 2 / 4 / 8 / 16 GB | Likely |  |
+| Raspberry Pi Zero | 512 MB | Possibly; basic weather only, USB network adapter needed |  |
+| Raspberry Pi Zero W | 512 MB | Possibly; basic weather only |  |
+| Raspberry Pi Zero WH | 512 MB | Possibly; basic weather only |  |
+| Raspberry Pi Zero 2 W | 512 MB | Likely with a lightweight desktop; limited radar performance |  |
+| Raspberry Pi Zero 2 W with headers | 512 MB | Likely with a lightweight desktop; limited radar performance |  |
+| Raspberry Pi 400 | 4 GB | Likely |  |
+| Raspberry Pi 500 | 8 GB | Likely |  |
+| Raspberry Pi 500+ | 16 GB | Likely |  |
+| Raspberry Pi Compute Module 1 | 512 MB | Possibly; basic weather only |  |
+| Raspberry Pi Compute Module 3 / 3 Lite | 1 GB | Likely |  |
+| Raspberry Pi Compute Module 3+ / 3+ Lite | 1 GB | Likely |  |
+| Raspberry Pi Compute Module 4 / 4 Lite | 1 / 2 / 4 / 8 GB | Likely |  |
+| Raspberry Pi Compute Module 4S / 4S Lite | 1 / 2 / 4 / 8 GB | Likely |  |
+| Raspberry Pi Compute Module 5 / 5 Lite | 2 / 4 / 8 / 16 GB | Likely |  |
+| Raspberry Pi Pico / Pico H / Pico W / Pico WH | 264 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
+| Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
 
 Older 32-bit boards require a compatible 32-bit OS and may need a minimal desktop
 environment rather than the standard Desktop image. The 256 MB models in particular
