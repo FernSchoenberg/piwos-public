@@ -69,7 +69,13 @@ def higher_ram_estimates(section):
     lines = section.splitlines(keepends=True)
     for index, cells, options, family, tested in rows:
         original = cells[2]
-        base = re.sub(r"; (?:Very likely compatible — same model tested with .*|Higher-RAM options .* — very likely compatible; same model tested with .*)$", "", original)
+        # Strip generated suffixes (including legacy wording) before recomputing.
+        # The capacity list in older grouped notes was optional in later versions.
+        base = re.sub(
+            r"; (?:Very likely compatible — same model tested with |"
+            r"Higher-RAM options(?: \([^)]*\))? — very likely compatible; same model tested with ).*$",
+            "", original,
+        )
         source = evidence.get(family, set())
         if source and not base.startswith("❌"):
             lowest = min(source, key=ram_size)

@@ -55,6 +55,17 @@ class CompatibilityTests(unittest.TestCase):
         self.assertIn("✅ 4 GB [#42]", second)
         self.assertIn("8 GB [#43]", second)
         self.assertEqual(MODULE.higher_ram_estimates(second), second)
+        note = "Higher-RAM options — very likely compatible; same model tested with lower RAM capacity"
+        self.assertEqual(second.count(note), 1)
+        state, third = MODULE.evaluate(issue("Raspberry Pi 5", "16 GB", number=44), second, apply=True)
+        self.assertEqual(state, "updated")
+        self.assertNotIn(note, third)
+        self.assertEqual(MODULE.higher_ram_estimates(third), third)
+        # Legacy capacity-specific notes must also be replaced, not duplicated.
+        legacy = first.replace(note, "Higher-RAM options (8 GB, 16 GB) — very likely compatible; same model tested with 4 GB")
+        self.assertEqual(MODULE.higher_ram_estimates(legacy), first)
+        self.assertEqual(MODULE.higher_ram_estimates(first.replace(note, note + "; " + note)), first)
+
 
     def test_split_pi5_variants(self):
         original = fixture([
