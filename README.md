@@ -356,7 +356,7 @@ input is needed for the default display.
 | Test flight category | **OPTIONAL INPUT:** select a visual VFR/MVFR/IFR/LIFR/UNKNOWN preview. Auto returns to live. |
 | Test ATIS Relay appearance | Appearance-only preview. |
 | Test lightning wheel | Simulated strikes; does not change the live lightning feed. |
-| Christmas Mode | Optional lights, three stockings, North Pole fictional heading, sleigh symbols, benign-weather reindeer artwork. Off by default; saved between restarts. |
+| Christmas Mode | Optional lights, three stockings, North Pole fictional heading, sleigh symbols, benign-weather reindeer artwork and 20 fictional remarks shuffled every 30 seconds without repeats until the full set is shown. Off by default; saved between restarts. |
 | Quit PIWOS | Exit application and update wrapper. |
 
 Keyboard: D toggles theme, R rounding, M mini map, F11 fullscreen, Escape closes the menu or exits
