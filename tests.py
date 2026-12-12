@@ -248,6 +248,24 @@ def run_tests():
     assert aircraft_icon_points(0,0,10,0,"DA42")!=aircraft_icon_points(0,0,10,0,"C172")
     assert aircraft_icon_points(0,0,10,90,"C172")!=aircraft_icon_points(0,0,10,0,"C172")
     assert aircraft_icon_points(0,0,10,0,None)==aircraft_icon_points(0,0,10,0,"ZZZZ")
+    # Original PNG assets, five classes, rotorcraft category fallback, and military flag.
+    for code,kind in (("C172","ga-single"),("BE36","ga-single"),("SF50","ga-single"),
+                      ("DA42","ga-multi"),("C525","ga-multi"),("B738","airliner"),
+                      ("AT76","airliner"),("F16","military"),("C130","military"),
+                      ("R44","helicopter"),("B407","helicopter"),("H145","helicopter")):
+        assert aircraft_asset_kind({"type_code":code})==kind
+    assert aircraft_asset_kind({"category":"A7"})=="helicopter"
+    assert aircraft_asset_kind({"type_code":"B738","military":True})=="military"
+    assert adsb_icon_metadata({"dbFlags":1,"category":"A7"})=={"military":True,"category":"A7"}
+    for kind in AIRCRAFT_ASSETS:
+        dimension,pixels=aircraft_asset_pixels(kind)
+        assert dimension==48 and len(pixels)==48*48*4
+        assert 0 in pixels[3::4] and 255 in pixels[3::4]
+        north=aircraft_sprite_png(kind,32,0,"#ffb13b","#483a21")
+        east=aircraft_sprite_png(kind,32,90,"#ffb13b","#483a21")
+        assert north.startswith(b"\x89PNG") and east!=north
+        assert aircraft_sprite_png(kind,32,0,"#ffb13b","#483a21") is north
+
     # Use the configured airport rather than a bundled geographic location.
     namespace=fetch_local_adsb.__globals__
     saved={key:namespace[key] for key in ("LAT","LON","adsb_request","load_aircraft")}
