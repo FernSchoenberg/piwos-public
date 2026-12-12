@@ -824,8 +824,22 @@ def run_tests():
             assert not holiday.load_enabled(setting)
         assert ("Christmas Mode: OFF","christmas") in menu_entries(menu_test_theme)
         assert ("Christmas Mode: ON","christmas") in menu_entries(dict(menu_test_theme,christmas=True))
+        rotation = holiday.RemarkRotation(holiday.random.Random(42))
+        n = len(holiday.HOLIDAY_REMARKS)
+        seen = []
+        for i in range(n*2):
+            instant = i*holiday.REMARK_INTERVAL
+            remark = rotation.current(instant)
+            assert rotation.current(instant+holiday.REMARK_INTERVAL-1) == remark
+            if seen:
+                assert remark != seen[-1]
+            seen.append(remark)
+        expected = set(holiday.HOLIDAY_REMARKS)
+        assert len(expected) == 20
+        assert set(seen[:n]) == expected and set(seen[n:]) == expected
+        assert all(not remark.startswith("Holiday remark:") for remark in seen)
         for code in (0,1,2,3):
-            assert "Reindeer" in holiday.holiday_remark(code,False,False)
+            assert holiday.holiday_remark(code,False,False) in expected
             assert not holiday.holiday_remark(code,True,False)
             assert not holiday.holiday_remark(code,False,True)
         for code in (None,45,48,51,55,61,63,65,66,71,75,80,85,95,99):
