@@ -22,11 +22,32 @@
 
 ### Estimated CPU and RAM usage
 
-- **CPU:** On a Raspberry Pi 4, the weather screen alone may use a few percent of one CPU core. Radar and aircraft tracking can increase CPU usage.
-- **RAM:** The weather screen alone may use approximately 150 MB of RAM. Allow additional memory for radar, aircraft tracking and Raspberry Pi OS Desktop.
-- **Older Raspberry Pi models:** Running PIWOS on an original Raspberry Pi Model A/B with 256 MB of RAM may be possible, but has not been verified. This is not an established minimum requirement.
+The following estimates are based on measurements of the private PIWOS version running on a
+Raspberry Pi 4 Model B (4 GB RAM). They are representative of the shared application design,
+not independently verified benchmarks of the public version.
 
-These are estimates, not measured minimum hardware requirements. Actual usage varies with display resolution, enabled features and aircraft activity.
+| Operating condition | PIWOS RAM usage (RSS) |
+| --- | ---: |
+| Fresh startup | ~151 MiB |
+| Normal weather display | ~147–152 MiB |
+| Tracking one aircraft, without precipitation radar | ~156 MiB |
+| Extended runtime, before restart | ~246 MiB |
+| Precipitation radar active after several display cycles | ~298 MiB |
+
+- **CPU:** Approximately 4–6% of one CPU core during ordinary operation after startup.
+  A later reading with precipitation radar active showed a process-lifetime average of ~13%
+  of one core. These are cumulative process averages, not instantaneous or peak CPU measurements.
+  Startup and radar processing can temporarily require more CPU.
+- **RAM:** Budget approximately 150 MiB for the basic weather display and 300 MiB or more
+  for extended operation with precipitation radar. RSS includes shared resident memory.
+  Allow additional memory for Raspberry Pi OS Desktop and any other applications.
+- **Older Raspberry Pi models:** The 256 MB variants are now estimated to be unlikely
+  to run PIWOS reliably. The 512 MB variants may be compatible with a lightweight desktop
+  and limited performance, particularly when radar is active. Neither capacity has been
+  verified by hardware testing.
+
+These measurements are snapshots, not maximum resource requirements. Actual usage varies
+with display resolution, enabled features, cached data, aircraft activity and runtime.
 
 ### Raspberry Pi model compatibility
 
@@ -40,14 +61,14 @@ blank for untested rows. For grouped RAM options, the note applies only to untes
 
 | Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
 | --- | --- | --- | --- |
-| Raspberry Pi 1 Model A | 256 MB | Possibly; lightweight desktop and basic weather only |  |
-| Raspberry Pi 1 Model B | 256 / 512 MB | Possibly; basic weather only, very limited resources |  |
-| Raspberry Pi 1 Model A+ | 256 / 512 MB | Possibly; basic weather only |  |
-| Raspberry Pi 1 Model B+ | 512 MB | Possibly; basic weather only |  |
+| Raspberry Pi 1 Model A | 256 MB | Unlikely; insufficient memory for reliable desktop operation |  |
+| Raspberry Pi 1 Model B | 256 / 512 MB | 256 MB: Unlikely; 512 MB: Possibly, with a lightweight desktop and limited performance |  |
+| Raspberry Pi 1 Model A+ | 256 / 512 MB | 256 MB: Unlikely; 512 MB: Possibly, with a lightweight desktop and limited performance |  |
+| Raspberry Pi 1 Model B+ | 512 MB | Possibly; lightweight desktop and limited performance |  |
 | Raspberry Pi 2 Model B | 1 GB | Likely; radar may be slow |  |
 | Raspberry Pi 3 Model B | 1 GB | Likely |  |
 | Raspberry Pi 3 Model B+ | 1 GB | Likely |  |
-| Raspberry Pi 3 Model A+ | 512 MB | Likely with a lightweight desktop; limited radar performance |  |
+| Raspberry Pi 3 Model A+ | 512 MB | Possibly; lightweight desktop and limited performance |  |
 | Raspberry Pi 4 Model B (1 GB) | 1 GB | Likely |  |
 | Raspberry Pi 4 Model B (2 GB) | 2 GB | Likely |  |
 | Raspberry Pi 4 Model B (3 GB) | 3 GB | Likely |  |
@@ -58,15 +79,15 @@ blank for untested rows. For grouped RAM options, the note applies only to untes
 | Raspberry Pi 5 (4 GB) | 4 GB | Likely |  |
 | Raspberry Pi 5 (8 GB) | 8 GB | Likely |  |
 | Raspberry Pi 5 (16 GB) | 16 GB | Likely |  |
-| Raspberry Pi Zero | 512 MB | Possibly; basic weather only, USB network adapter needed |  |
-| Raspberry Pi Zero W | 512 MB | Possibly; basic weather only |  |
-| Raspberry Pi Zero WH | 512 MB | Possibly; basic weather only |  |
-| Raspberry Pi Zero 2 W | 512 MB | Likely with a lightweight desktop; limited radar performance |  |
-| Raspberry Pi Zero 2 W with headers | 512 MB | Likely with a lightweight desktop; limited radar performance |  |
+| Raspberry Pi Zero | 512 MB | Possibly; lightweight desktop, limited performance, USB network adapter needed |  |
+| Raspberry Pi Zero W | 512 MB | Possibly; lightweight desktop and limited performance |  |
+| Raspberry Pi Zero WH | 512 MB | Possibly; lightweight desktop and limited performance |  |
+| Raspberry Pi Zero 2 W | 512 MB | Possibly; lightweight desktop and limited performance |  |
+| Raspberry Pi Zero 2 W with headers | 512 MB | Possibly; lightweight desktop and limited performance |  |
 | Raspberry Pi 400 | 4 GB | Likely |  |
 | Raspberry Pi 500 | 8 GB | Likely |  |
 | Raspberry Pi 500+ | 16 GB | Likely |  |
-| Raspberry Pi Compute Module 1 | 512 MB | Possibly; basic weather only |  |
+| Raspberry Pi Compute Module 1 | 512 MB | Possibly; lightweight desktop and limited performance |  |
 | Raspberry Pi Compute Module 3 / 3 Lite | 1 GB | Likely |  |
 | Raspberry Pi Compute Module 3+ / 3+ Lite | 1 GB | Likely |  |
 | Raspberry Pi Compute Module 4 / 4 Lite | 1 / 2 / 4 / 8 GB | Likely |  |
