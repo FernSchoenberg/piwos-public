@@ -56,6 +56,25 @@ class CompatibilityTests(unittest.TestCase):
         self.assertIn("8 GB [#43]", second)
         self.assertEqual(MODULE.higher_ram_estimates(second), second)
 
+    def test_split_pi5_variants(self):
+        original = fixture([
+            "| Raspberry Pi 5 (1 GB) | 1 GB | Likely |  |",
+            "| Raspberry Pi 5 (2 GB) | 2 GB | Likely |  |",
+            "| Raspberry Pi 5 (4 GB) | 4 GB | Likely |  |",
+            "| Raspberry Pi 5 (8 GB) | 8 GB | Likely |  |",
+            "| Raspberry Pi 5 (16 GB) | 16 GB | Likely |  |",
+        ])
+        state, updated = MODULE.evaluate(issue("Raspberry Pi 5 (4 GB)", "4 GB"), original, apply=True)
+        self.assertEqual(state, "updated")
+        self.assertIn("| Raspberry Pi 5 (4 GB) | 4 GB | Likely | ✅ |", updated)
+        for ram in (1, 2):
+            self.assertIn(f"| Raspberry Pi 5 ({ram} GB) | {ram} GB | Likely |  |", updated)
+        for ram in (8, 16):
+            self.assertIn(f"| Raspberry Pi 5 ({ram} GB) | {ram} GB | Likely; Very likely compatible — same model tested with lower RAM capacity |  |", updated)
+        self.assertEqual(MODULE.evaluate(issue("Raspberry Pi 5", "4 GB"), original, apply=True), (state, updated))
+        with self.assertRaises(ValueError):
+            MODULE.evaluate(issue("Raspberry Pi 5 (4 GB)", "8 GB"), original, apply=True)
+
     def test_no_cross_model_inference(self):
         original = fixture([
             "| Raspberry Pi 1 Model B | 256 / 512 MB | Possibly |  |",

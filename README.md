@@ -53,7 +53,11 @@ blank for untested rows. For grouped RAM options, the note applies only to untes
 | Raspberry Pi 4 Model B (3 GB) | 3 GB | Likely |  |
 | Raspberry Pi 4 Model B (4 GB) | 4 GB | Likely | ✅ |
 | Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely; Very likely compatible — same model tested with lower RAM capacity |  |
-| Raspberry Pi 5 | 1 / 2 / 4 / 8 / 16 GB | Likely |  |
+| Raspberry Pi 5 (1 GB) | 1 GB | Likely |  |
+| Raspberry Pi 5 (2 GB) | 2 GB | Likely |  |
+| Raspberry Pi 5 (4 GB) | 4 GB | Likely |  |
+| Raspberry Pi 5 (8 GB) | 8 GB | Likely |  |
+| Raspberry Pi 5 (16 GB) | 16 GB | Likely |  |
 | Raspberry Pi Zero | 512 MB | Possibly; basic weather only, USB network adapter needed |  |
 | Raspberry Pi Zero W | 512 MB | Possibly; basic weather only |  |
 | Raspberry Pi Zero WH | 512 MB | Possibly; basic weather only |  |

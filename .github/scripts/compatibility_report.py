@@ -108,6 +108,9 @@ def evaluate(issue, readme, apply=False):
     start = readme.index(START)
     end = readme.index(END, start)
     section = readme[start:end]
+    # Accept older Pi 5 reports that predate the separate RAM rows.
+    if model == "Raspberry Pi 5" and f"| Raspberry Pi 5 ({ram}) |" in section:
+        model = f"Raspberry Pi 5 ({ram})"
     matches = []
     for line in section.splitlines():
         if line.startswith("| "):
