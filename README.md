@@ -14,6 +14,8 @@ A Raspberry Pi aviation-style weather and aircraft display for **your own config
 It displays the airport's current observations, flight category, UTC and local times, daylight
 events, lightning, precipitation radar, and an optional aircraft watchlist.
 
+**Estimated usage on a Raspberry Pi 4** — The weather screen alone may use ~150 MB of RAM and a few percent of one CPU core. Radar and aircraft tracking can use more. Allow extra memory for Raspberry Pi OS. Regardless, it is likely this will run on a Raspberry Pi A/B 256mb
+
 **Setup legend (used throughout this guide)**
 
 - **REQUIRED INPUT** — This variable is required to be setup to run PIWOS
