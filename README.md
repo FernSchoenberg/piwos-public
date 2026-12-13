@@ -3,6 +3,8 @@
 [![PIWOS Tests](https://github.com/FernSchoenberg/piwos-public/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/FernSchoenberg/piwos-public/actions/workflows/tests.yml)
 [![Static code analysis grade](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FFernSchoenberg%2Fpiwos-public%2Fmain%2Fgrade.json)](https://github.com/FernSchoenberg/piwos-public/actions/workflows/static-analysis.yml)
 
+<a href="https://fernschoenberg.github.io/" target="_blank" rel="noopener noreferrer"><img alt="PiWOS Demo" src="https://img.shields.io/badge/PiWOS_Demo-216E45?style=for-the-badge"></a>
+
 > [!WARNING]
 > **Aviation Safety Disclaimer — Not for Operational Use**
 >
