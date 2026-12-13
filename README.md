@@ -58,7 +58,7 @@ The table below gives an idea of which Raspberry Pi models should be able to run
 These estimates are based on hardware specs rather than benchmarks, and assume a compatible
 version of Raspberry Pi OS, Python/Tkinter, a display and internet access.
 
-**Tested on hardware:** Yes means PIWOS has been successfully run on that specific hardware in a test environment.
+**Tested on hardware:** ✅ means PIWOS has been successfully run on that specific hardware in a test environment.
 If the column is blank, it just means that hardware hasn't been tested yet, not that it won't work.
 A successful test also doesn't mean every feature has been tested.
 
@@ -81,7 +81,7 @@ actually tested. Each RAM capacity is listed separately.
 | Raspberry Pi 4 Model B (1 GB) | 1 GB | Likely |  |
 | Raspberry Pi 4 Model B (2 GB) | 2 GB | Likely |  |
 | Raspberry Pi 4 Model B (3 GB) | 3 GB | Likely |  |
-| Raspberry Pi 4 Model B (4 GB) | 4 GB | Likely | Yes |
+| Raspberry Pi 4 Model B (4 GB) | 4 GB | Likely | ✅ |
 | Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely; Very likely compatible - same model tested with lower RAM capacity |  |
 | Raspberry Pi 5 (1 GB) | 1 GB | Likely |  |
 | Raspberry Pi 5 (2 GB) | 2 GB | Likely |  |
@@ -111,8 +111,8 @@ actually tested. Each RAM capacity is listed separately.
 | Raspberry Pi Compute Module 5 / 5 Lite (4 GB) | 4 GB | Likely |  |
 | Raspberry Pi Compute Module 5 / 5 Lite (8 GB) | 8 GB | Likely |  |
 | Raspberry Pi Compute Module 5 / 5 Lite (16 GB) | 16 GB | Likely |  |
-| Raspberry Pi Pico / Pico H / Pico W / Pico WH | 264 KB SRAM | Not supported - microcontroller, cannot run the required Linux desktop application |  |
-| Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | Not supported - microcontroller, cannot run the required Linux desktop application |  |
+| Raspberry Pi Pico / Pico H / Pico W / Pico WH | 264 KB SRAM | ❌ - microcontroller, cannot run the required Linux desktop application |  |
+| Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | ❌ - microcontroller, cannot run the required Linux desktop application |  |
 
 **Help improve this table:** [Submit a hardware compatibility report](https://github.com/FernSchoenberg/piwos-public/issues/new?template=hardware-compatibility.yml).
 If you've tried PIWOS on a Raspberry Pi, you can use the form to report how it ran, even if
