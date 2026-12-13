@@ -16,6 +16,8 @@ BG, PANEL, FG, MUTED, ACCENT = "#141b22", "#242e38", "#e8eef4", "#aab9c6", "#91b
 PREFS = DEFAULT_CONFIG.parent / "display.json"
 DB = Path(__file__).resolve().with_name("airport_lookup.csv")
 STEPS = ("Welcome", "Choose your airport", "Weather sources", "Aircraft and maps", "Appearance", "Review")
+CREDITS_TEXT = "By Fern\nDedicated to Beck, Rachel,\nand Malcom 1923 - 2023\nBlue Skies and Tailwinds"
+FREE_MESSAGE = "PiWOS is free. if you paid for it, you were scammed"
 FONT = "Helvetica Neue" if sys.platform == "darwin" else "Segoe UI"
 
 
@@ -281,6 +283,10 @@ def run_setup(parent=None, editing=False, dark=True, fullscreen=False):
         label(STEPS[step], size=19, bold=True).pack(fill="x", pady=(0, 8))
         if step == 0:
             description("Welcome to your always-on aviation weather and aircraft display. Configure your airport first, then personalize optional features.")
+            label(FREE_MESSAGE, bold=True).pack(fill="x", pady=(0, 12))
+            dedication = tk.Label(body, text=CREDITS_TEXT, bg=PANEL, fg=FG,
+                                  font=(FONT, 12), justify="center", padx=12, pady=16, wraplength=420)
+            dedication.pack(fill="x", pady=(4, 12))
             description("For informational use only. PIWOS is not approved for operational flight decisions or satisfying aviation weather requirements.")
         elif step == 1:
             description("Enter your ICAO or local identifier and look it up, or enter airport details manually.")
