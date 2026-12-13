@@ -1,0 +1,91 @@
+name: Desktop release notes
+
+on:
+  workflow_run:
+    workflows: ["Combined desktop release"]
+    types: [completed]
+    branches: [macos-development]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/desktop-release-notes.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Update the combined beta release description
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=desktop-v0.1.5-beta
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets,isDraft > release.json; then
+            echo "The combined release has not been published yet."
+            exit 0
+          fi
+          jq -e '(.isDraft | not) and (([.assets[].name] | sort) == (["PIWOS-Windows-x64.exe","PIWOS-macOS-arm64.dmg","PIWOS-macOS-x86_64.dmg","SHA256SUMS.txt"] | sort))' release.json
+          cat > notes.md <<'NOTES'
+          PIWOS Beta 0.1.5 is available for Windows and both versions of macOS. All three downloads are now under the same release, so just download the one that matches your computer.
+
+          ## Downloads
+
+          | Operating system | File |
+          | --- | --- |
+          | Windows (64-bit Intel/AMD) | PIWOS-Windows-x64.exe |
+          | macOS (Apple Silicon / M-series) | PIWOS-macOS-arm64.dmg |
+          | macOS (Intel) | PIWOS-macOS-x86_64.dmg |
+
+          On Windows, you can run the EXE directly. On macOS, open the DMG and drag PIWOS into your Applications folder. You don't need to install Python separately on either operating system.
+
+          ## Estimated System Requirements
+
+          PIWOS was designed to run on a Raspberry Pi, so you shouldn't need a particularly powerful computer to run it. The requirements below are estimates, not tested minimums.
+
+          ### Windows
+
+          | Component | Estimated minimum | Recommended |
+          | --- | --- | --- |
+          | Operating system | Windows 10 (64-bit; untested) | Windows 11 |
+          | Processor | Dual-core Intel or AMD x64 | Quad-core or better |
+          | RAM available beyond OS needs | 2 GB | 4 GB |
+          | Available storage | 1 GB | 2 GB or more |
+          | Graphics | Integrated graphics | Integrated graphics |
+          | Internet | Required for live data | Required for live data |
+
+          ### macOS
+
+          | Component | Estimated minimum | Recommended |
+          | --- | --- | --- |
+          | Operating system | macOS 15 (Sequoia) | macOS 15 or newer |
+          | Processor | Compatible Intel or Apple Silicon | Compatible Intel or Apple Silicon |
+          | RAM available beyond OS needs | 2 GB | 4 GB |
+          | Available storage | 1 GB | 2 GB or more |
+          | Graphics | Integrated graphics | Integrated graphics |
+          | Internet | Required for live data | Required for live data |
+
+          ### Estimated Resource Usage
+
+          PIWOS itself is estimated to use around 200–500 MB of RAM on either operating system. This estimate is based on the measurements taken on a Raspberry Pi 4, not on measured Windows or macOS usage. You may see higher usage when radar is being displayed, multiple aircraft are being tracked, or you're using a higher resolution display.
+
+          The RAM estimates are in addition to what your operating system and other applications need. The storage estimates also account for things like map caching and application updates. You shouldn't need a dedicated GPU.
+
+          ## Updating PIWOS
+
+          If you're running an older Windows or macOS release, you'll need to install this version manually. After that, you can check for and install future combined releases using the Update PIWOS button in the menu. Your configuration is stored separately from the application.
+
+          ## Beta Notes
+
+          All three builds passed automated package and dependency checks before publication. Full manual GUI, live-feed and update/restart testing remains outstanding. The Windows executable is unsigned, and the macOS applications are ad-hoc signed, not notarized. Your operating system may display a security warning.
+
+          For informational use only; not for operational flight decisions or satisfying aviation weather requirements. The Raspberry Pi main branch is unchanged.
+
+          Source snapshots: Windows f37f24e3d0c54095b15f6d10bfcd9604edbdd895; macOS c4a37601bd7d806858037ae71841188defea3ea2.
+          NOTES
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
