@@ -50,7 +50,7 @@ jobs:
               raise SystemExit("Pylint did not produce a valid score")
           score = float(matches[-1])
           grade, color = next((g, c) for minimum, g, c in (
-              (9, "A", "brightgreen"), (8, "B", "green"), (7, "C", "yellow"),
+              (9, "A", "#216E45"), (8, "B", "#216E45"), (7, "C", "yellow"),
               (6, "D", "orange"), (float("-inf"), "F", "red")
           ) if score >= minimum)
           with open(os.environ["GITHUB_OUTPUT"], "a") as f:

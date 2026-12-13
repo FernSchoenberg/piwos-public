@@ -1,0 +1,65 @@
+name: Publish test status badge
+
+on:
+  workflow_run:
+    workflows: ["PIWOS Tests"]
+    types: [in_progress, completed]
+    branches: [main]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: piwos-test-status-badge
+  cancel-in-progress: false
+
+jobs:
+  badge:
+    if: github.event.workflow_run.head_repository.full_name == github.repository && (github.event.workflow_run.event == 'push' || github.event.workflow_run.event == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: quality-badges
+      - name: Publish latest main test status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Query the newest main run, rather than trusting the triggering
+          # event to be the newest. Never execute pull request code here.
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/runs?branch=main&per_page=30" > "$RUNNER_TEMP/test-runs.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          runs = json.loads((Path(os.environ["RUNNER_TEMP"]) / "test-runs.json").read_text())["workflow_runs"]
+          candidates = [r for r in runs if r["event"] in ("push", "workflow_dispatch")
+                        and r["head_repository"]["full_name"] == os.environ["GITHUB_REPOSITORY"]]
+          if not candidates:
+              raise SystemExit("No main test runs found")
+          run = max(candidates, key=lambda r: (r["run_number"], r["run_attempt"]))
+          if run["status"] != "completed":
+              message, color = "running", "yellow"
+          else:
+              message, color = {
+                  "success": ("passing", "#216E45"),
+                  "failure": ("failing", "red"),
+                  "timed_out": ("timed out", "red"),
+                  "cancelled": ("cancelled", "lightgrey"),
+                  "skipped": ("skipped", "lightgrey"),
+                  "neutral": ("neutral", "lightgrey"),
+                  "action_required": ("action required", "orange"),
+              }.get(run["conclusion"], ("not passing", "orange"))
+          data = {"schemaVersion": 1, "label": "PIWOS Tests", "message": message, "color": color}
+          Path("test-status.json").write_text(json.dumps(data, indent=2) + "\n")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add test-status.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update test status badge"
+            git push origin HEAD:quality-badges
+          fi

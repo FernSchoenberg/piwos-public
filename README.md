@@ -1,6 +1,6 @@
 # PIWOS Public
 
-[![PIWOS Tests](https://github.com/FernSchoenberg/piwos-public/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/FernSchoenberg/piwos-public/actions/workflows/tests.yml)
+[![PIWOS Tests](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FFernSchoenberg%2Fpiwos-public%2Fquality-badges%2Ftest-status.json&logo=github)](https://github.com/FernSchoenberg/piwos-public/actions/workflows/tests.yml)
 [![Static code analysis grade](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FFernSchoenberg%2Fpiwos-public%2Fmain%2Fgrade.json)](https://github.com/FernSchoenberg/piwos-public/actions/workflows/static-analysis.yml)
 [![Report an issue](https://img.shields.io/badge/report%20an%20issue-216E45)](https://github.com/FernSchoenberg/piwos-public/issues/new/choose)
 
