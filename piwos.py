@@ -25,7 +25,10 @@ Online airport observations preferred; model estimates are labeled. Not an appro
 import argparse
 import base64
 import email.utils
-import fcntl
+if __import__("sys").platform == "win32":
+    import msvcrt
+else:
+    import fcntl
 from collections import OrderedDict
 from functools import lru_cache
 import datetime as dt
@@ -130,7 +133,7 @@ RTMA_PUBLICATION_DELAY_MIN = 20
 RELAY_SECONDS = 300  # 288 requests/day, below the free 500/day limit
 RELAY_MAX_AGE_MIN = 30
 RELAY_URL = "https://atisrelay.com/api/atis_relay_airport?" + urllib.parse.urlencode({"icao":AIRPORT_ID})
-RELAY_KEY_FILE = Path.home() / ".config" / "piwos-public" / "atis-relay.key"
+RELAY_KEY_FILE = CONFIG_MODULE.CONFIG_DIR / "atis-relay.key"
 MAX_AGE_MIN = 60
 NEARBY_CHECK_SECONDS = 300
 NEARBY_MIN_REFRESH_SECONDS = 60
@@ -141,9 +144,9 @@ ADSB_MAX_AGE = 35
 PAGE_SECONDS = 15
 MIN_PAGE_SECONDS = 1
 MAX_PAGE_SECONDS = 300
-PAGE_DELAY_FILE = Path.home() / ".config" / "piwos-public" / "page-delay-seconds"
-LANDMARK_LABELS_FILE = Path.home() / ".config" / "piwos-public" / "landmark-labels"
-RELAY_TRANSCRIPT_FILE = Path.home() / ".config" / "piwos-public" / "relay-transcript"
+PAGE_DELAY_FILE = CONFIG_MODULE.CONFIG_DIR / "page-delay-seconds"
+LANDMARK_LABELS_FILE = CONFIG_MODULE.CONFIG_DIR / "landmark-labels"
+RELAY_TRANSCRIPT_FILE = CONFIG_MODULE.CONFIG_DIR / "relay-transcript"
 AIRCRAFT_FILE = Path(__file__).resolve().with_name("aircraft.txt")
 AIRCRAFT_OVERRIDE = CONFIG["aircraft_file"]
 ADSB_URL = "https://opendata.adsb.fi/api/v2/icao/"
@@ -151,11 +154,11 @@ ADSB_AREA_URL = "https://opendata.adsb.fi/api/v3/lat/{lat}/lon/{lon}/dist/{radiu
 LOCAL_TRAFFIC_CEILING_FT = 15000
 MIN_LOCAL_TRAFFIC_CEILING_FT = 1000
 MAX_LOCAL_TRAFFIC_CEILING_FT = 65000
-LOCAL_TRAFFIC_CEILING_FILE = Path.home() / ".config" / "piwos-public" / "local-traffic-ceiling-ft"
+LOCAL_TRAFFIC_CEILING_FILE = CONFIG_MODULE.CONFIG_DIR / "local-traffic-ceiling-ft"
 ADSB_HTTP_LOCK = threading.Lock()
 ADSB_NEXT_REQUEST = 0.0
 TRAFFIC_URL = "https://atisrelay.com/api/traffic/flights/"
-TRAFFIC_LEDGER = Path.home() / ".config" / "piwos-public" / "traffic-usage.json"
+TRAFFIC_LEDGER = CONFIG_MODULE.CONFIG_DIR / "traffic-usage.json"
 TRAFFIC_MONTH_LIMIT = 900  # Leave 100 of the free 1,000 traffic requests unused.
 TRAFFIC_DAY_LIMIT = 30
 TRAFFIC_GAP_SECONDS = 120  # Hide an old destination after a prolonged signal gap.
@@ -459,7 +462,7 @@ def draw_daylight_row(canvas, entries, metrics, x, y, label_font, time_font, fg)
         left += item_width+between
 
 
-DIMMING_FILE = Path.home() / ".config" / "piwos-public" / "dimming.json"
+DIMMING_FILE = CONFIG_MODULE.CONFIG_DIR / "dimming.json"
 DEFAULT_DIMMING = {"enabled": True, "start": 22*60, "end": 4*60, "percent": 25}
 
 
@@ -1491,7 +1494,11 @@ class TrafficLedger:
         self.path.parent.mkdir(parents=True,exist_ok=True)
         self.lock=self.path.with_suffix(".lock").open("a")
         try:
-            fcntl.flock(self.lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            if sys.platform == "win32":
+                self.lock.seek(0)
+                msvcrt.locking(self.lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(self.lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
             try:
                 data=json.loads(self.path.read_text())
             except FileNotFoundError:
@@ -2039,7 +2046,7 @@ def rain_radar_footer(feed, now):
 # Web-Mercator slippy-map tiles. Only currently displayed tiles are requested;
 # the normal OpenStreetMap service is a best-effort public resource.
 TILE_SIZE = 256
-MAP_CACHE = Path.home() / ".cache" / "piwos-public" / "osm-tiles"
+MAP_CACHE = (Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "PIWOS" / "cache" if sys.platform == "win32" else Path.home() / ".cache" / "piwos-public") / "osm-tiles"
 TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 MAP_AGENT = "PIWOS/1.0 (personal Raspberry Pi airport weather display)"
 MAP_CACHE_SECONDS = 7 * 86400
@@ -4157,6 +4164,8 @@ def write_plane_cursor(folder):
 
 def load_plane_cursor(root, tk):
     """Use a real X11/Xwayland cursor, not a drawing that intercepts clicks."""
+    if sys.platform == "win32":
+        return None, None
     folder = None
     try:
         folder = tempfile.TemporaryDirectory(prefix="piwos-cursor-")
@@ -4280,7 +4289,8 @@ def menu_entries(theme, page="main", refreshing=False):
         ("Switch to light mode" if theme["dark"] else "Switch to dark mode", "theme"),
         ("Rounding: " + ("ON" if theme["rounded"] else "OFF"), "rounding"),
         ("Refresh requested" if refreshing else "Refresh weather / aircraft", "refresh"),
-        (git_update_menu_label(theme), "repo_sync"),
+        *([("Check Windows releases", "windows_releases"), ("Edit Configuration", "edit_configuration")]
+          if sys.platform == "win32" else [(git_update_menu_label(theme), "repo_sync")]),
         ("ATIS relay text: " + ("ON" if theme.get("relay_transcript",False) else "OFF"), "relay_transcript"),
         ("Mini Map: " + ("ON" if theme["mini"] else "OFF"), "mini"),
         ("KML place labels: " + ("ON" if theme["landmark_labels"] else "OFF"), "landmark_labels"),
@@ -4372,6 +4382,9 @@ def diagnostic_footer_positions(bottom, line_height, left_count, right_count, tr
     top = min(left_bottom-left_count*line_height,
               right_bottom-right_count*line_height if right_count else bottom)
     return left_bottom,right_bottom,top
+
+
+WINDOWS_RESTART_REQUESTED = False
 
 
 def launch_gui(demo=None, dark=True, fullscreen=False):
@@ -4995,6 +5008,25 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
 
     def menu_action(action):
         nonlocal cycle_start,git_error_until
+        if action == "windows_releases":
+            import webbrowser
+            webbrowser.open("https://github.com/FernSchoenberg/piwos-public/releases")
+            close_menu()
+            redraw()
+            return
+        if action == "edit_configuration":
+            from tkinter import messagebox
+            from windows_setup import run_setup
+            close_menu()
+            if run_setup(parent=root, editing=True, dark=theme["dark"],
+                         fullscreen=bool(borderless_fullscreen or root.attributes("-fullscreen"))):
+                messagebox.showinfo("PIWOS", "Configuration saved. PIWOS will restart to apply your settings.", parent=root)
+                global WINDOWS_RESTART_REQUESTED
+                WINDOWS_RESTART_REQUESTED = True
+                close()
+            else:
+                redraw()
+            return
         if action == "quit":
             close()
             return

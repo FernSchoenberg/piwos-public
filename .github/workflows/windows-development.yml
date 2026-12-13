@@ -1,0 +1,46 @@
+name: Windows development build
+
+on:
+  push:
+    branches: [windows-development]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/windows-development'
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install build dependencies
+        run: python -m pip install pyinstaller eccodes==2.50.1 netCDF4 tzdata timezonefinder
+      - name: Prepare offline airport lookup
+        run: python build_airport_lookup.py
+      - name: Compile Python sources
+        run: python -m py_compile piwos.py airport_config.py christmas_mode.py windows_setup.py windows_launcher.py
+      - name: Package standalone executable
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name PIWOS-Windows-x64 --collect-all eccodes --collect-all gribapi --collect-all netCDF4 --collect-all tzdata --hidden-import airport_observation --hidden-import christmas_mode --add-data "airport_config.py;." --add-data "airport_observation.py;." --add-data "christmas_mode.py;." --add-data "airport_lookup.csv;." --add-data "logo.png;." --add-data "assets;assets" windows_launcher.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify bundled native libraries, lookup and Tk
+        shell: pwsh
+        run: |
+          $marker = Join-Path $env:RUNNER_TEMP "piwos-smoke.txt"
+          $proc = Start-Process -FilePath ".\dist\PIWOS-Windows-x64.exe" -ArgumentList @("--self-check", ('"' + $marker + '"')) -Wait -PassThru
+          if ($proc.ExitCode -ne 0 -or !(Test-Path $marker) -or (Get-Content $marker -Raw).Trim() -ne "OK") {
+            Get-Content "$env:APPDATA\PIWOS\piwos.log" -ErrorAction SilentlyContinue
+            throw "Bundled executable smoke test failed"
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PIWOS-Windows-x64-development
+          path: dist/PIWOS-Windows-x64.exe
+          if-no-files-found: error

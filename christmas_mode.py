@@ -10,7 +10,8 @@ import tempfile
 import time
 from pathlib import Path
 
-SETTING = Path.home() / ".config" / "piwos-public" / "christmas-mode"
+SETTING = (Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming"))) / "PIWOS"
+           if os.name == "nt" else Path.home() / ".config" / "piwos-public") / "christmas-mode"
 HEADING = "North Pole | XMAS"  # Deliberately fictional identifier.
 WRAPPED_HEADING = "North Pole\n| XMAS"
 AIRPORT_LABEL = "North Pole"
