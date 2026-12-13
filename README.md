@@ -24,9 +24,9 @@
 
 ### Estimated CPU and RAM usage
 
-The following estimates are based on measurements of the private PIWOS version running on a
-Raspberry Pi 4 Model B (4 GB RAM). They are representative of the shared application design,
-not independently verified benchmarks of the public version.
+These numbers are based on CPU and RAM measurements taken while running the private version
+of PIWOS on a Raspberry Pi 4 Model B with 4 GB of RAM. They should give you a good idea of
+what to expect from the public version, though it hasn't been benchmarked separately.
 
 | Operating condition | PIWOS RAM usage (RSS) |
 | --- | ---: |
@@ -36,30 +36,34 @@ not independently verified benchmarks of the public version.
 | Extended runtime, before restart | ~246 MiB |
 | Precipitation radar active after several display cycles | ~298 MiB |
 
-- **CPU:** Approximately 4–6% of one CPU core during ordinary operation after startup.
-  A later reading with precipitation radar active showed a process-lifetime average of ~13%
-  of one core. These are cumulative process averages, not instantaneous or peak CPU measurements.
-  Startup and radar processing can temporarily require more CPU.
-- **RAM:** Budget approximately 150 MiB for the basic weather display and 300 MiB or more
-  for extended operation with precipitation radar. RSS includes shared resident memory.
-  Allow additional memory for Raspberry Pi OS Desktop and any other applications.
-- **Older Raspberry Pi models:** The 256 MB variants are now estimated to be unlikely
-  to run PIWOS reliably. The 512 MB variants may be compatible with a lightweight desktop
-  and limited performance, particularly when radar is active. Neither capacity has been
-  verified by hardware testing.
+- **CPU:** During normal operation after startup, PIWOS averaged around 4–6% of one CPU core.
+  A later reading with precipitation radar active showed an average of about 13% of one core
+  since startup. These are process averages, not instantaneous or peak readings. Startup and
+  radar processing can briefly use more CPU.
+- **RAM:** Expect to use around 150 MiB for the basic weather display, and allow 300 MiB or more
+  if you plan on running PIWOS with radar for extended periods. These measurements are RSS,
+  which includes shared resident memory. Keep in mind that Raspberry Pi OS Desktop and
+  anything else running on the Pi will need RAM as well.
+- **Older Raspberry Pi models:** A Pi with 256 MB of RAM is unlikely to run PIWOS reliably.
+  A Pi with 512 MB may be able to run it with a lightweight desktop, though performance may
+  be limited, especially with radar active. Neither RAM capacity has been tested yet.
 
-These measurements are snapshots, not maximum resource requirements. Actual usage varies
-with display resolution, enabled features, cached data, aircraft activity and runtime.
+These aren't maximum CPU or RAM requirements. Actual usage depends on the display resolution,
+which features are enabled, cached data, aircraft activity and how long PIWOS has been running.
 
 ### Raspberry Pi model compatibility
 
-The estimates below assume a compatible Raspberry Pi OS installation, Python/Tkinter,
-a display and network access. They are based on hardware capabilities, not benchmarks.
-**Tested on hardware:** ✅ = PIWOS has been successfully run on the listed hardware in a test environment. A blank cell means it has not yet been tested, not that it is incompatible or failed a test.
-Successful testing does not mean every feature or RAM variant has been independently tested.
-Higher-RAM variants of the same model are considered very likely compatible when a lower-RAM
-variant has passed testing; this is an inference, not a hardware test. The testing column remains
-blank for untested rows. Each listed RAM capacity has its own row.
+The table below gives an idea of which Raspberry Pi models should be able to run PIWOS.
+These estimates are based on hardware specs rather than benchmarks, and assume a compatible
+version of Raspberry Pi OS, Python/Tkinter, a display and internet access.
+
+**Tested on hardware:** ✅ means PIWOS has been successfully run on that specific hardware in a test environment.
+If the column is blank, it just means that hardware hasn't been tested yet, not that it won't work.
+A successful test also doesn't mean every feature has been tested.
+
+If PIWOS runs on a model with a certain amount of RAM, the versions of that same model with more
+RAM are considered very likely to work as well. They won't receive a check mark until they're
+actually tested. Each RAM capacity is listed separately.
 
 | Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
 | --- | --- | --- | --- |
@@ -110,18 +114,20 @@ blank for untested rows. Each listed RAM capacity has its own row.
 | Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
 
 **Help improve this table:** [Submit a hardware compatibility report](https://github.com/FernSchoenberg/piwos-public/issues/new?template=hardware-compatibility.yml).
-A free GitHub account is required; no Git or Markdown knowledge is needed. Reports of
-successful runs, limitations and failures are welcome. Reports are reviewed before
-the table changes. For maintainers: review the report, then run the **Hardware compatibility
-reports** workflow manually with its issue number to propose a README pull request.
-Merge the pull request only after reviewing the evidence.
+If you've tried PIWOS on a Raspberry Pi, you can use the form to report how it ran, even if
+it didn't work or had limitations. All you need is a free GitHub account. You don't need
+to know Git or Markdown. Reports are reviewed before the table is updated.
 
-Older 32-bit boards require a compatible 32-bit OS and may need a minimal desktop
-environment rather than the standard Desktop image. The 256 MB models in particular
-may have insufficient usable RAM once the operating system and graphics are loaded.
-Compute Modules require a suitable carrier board. No untested configuration is
-guaranteed to run PIWOS, and a successful basic weather display does not establish
-smooth radar performance.
+For maintainers: review the report, then manually run the **Hardware compatibility
+reports** workflow with the issue number. It'll create a proposed README pull request.
+Only merge it after checking the test results.
+
+Older 32-bit boards need a compatible 32-bit OS and may need a lighter desktop environment
+instead of the standard Raspberry Pi OS Desktop image. This is especially important on the
+256 MB models, since the OS and graphics will already be using some of that RAM.
+Compute Modules also need a compatible carrier board. Keep in mind that untested models
+aren't guaranteed to work, and just because a Pi can run the basic weather display doesn't
+mean it'll be able to run radar smoothly.
 
 Hardware specifications: official Raspberry Pi documentation for
 [classic boards](https://www.raspberrypi.com/documentation/computers/sbcs.html),
@@ -130,28 +136,32 @@ Hardware specifications: official Raspberry Pi documentation for
 [Compute Modules](https://www.raspberrypi.com/documentation/computers/compute-module.html)
 and [Pico microcontrollers](https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html).
 
-A Raspberry Pi aviation-style weather and aircraft display for **your own configured airport**.
-It displays the airport's current observations, flight category, UTC and local times, daylight
-events, lightning, precipitation radar, and an optional aircraft watchlist.
+PIWOS is a live aviation weather and aircraft display built to run on a Raspberry Pi as an
+always-on display. It lets you see the current airport weather, flight category, UTC and local time,
+sunrise and sunset information, lightning, precipitation radar and nearby aircraft at a glance.
+The public version can be set up for **your own airport**, and you can add a watchlist if there
+are specific aircraft you want to track.
 
 **Setup legend (used throughout this guide)**
 
-- **REQUIRED INPUT** — This variable is required to be setup to run PIWOS
-- **OPTIONAL INPUT** — This variable is optional because its either extra info, or PIWOS can get the info if not provided.
-  When an optional feature is enabled, some of its inputs are required for that feature.
+- **REQUIRED INPUT** — Something you need to set up for PIWOS to run.
+- **OPTIONAL INPUT** — Either an extra feature or information PIWOS can get or default to on its own.
+  Some optional features do require additional information if you choose to use them.
 
-Only three airport JSON fields are mandatory: `icao`, `latitude`, and `longitude`.
-Set your airport name and timezone too for the most useful display; those two are optional.
+The only three fields you have to fill out in the airport JSON are `icao`, `latitude`, and `longitude`.
+Setting your airport's name and timezone is recommended, but neither is required.
 
 ## 1. Install on Raspberry Pi OS Desktop
 
-Use a Raspberry Pi with a display and internet connection. A 64-bit Raspberry Pi OS Desktop installation
-and Python 3.10 or later are recommended. Open Terminal on the Pi or connect with SSH for setup.
+You'll need a Raspberry Pi connected to a display and the internet. Raspberry Pi OS Desktop
+(64-bit) and Python 3.10 or newer are recommended. You can do the setup directly from Terminal
+on the Pi or through SSH.
 
-**COPY AS IS** for the standard installation. **OPTIONAL INPUT:** if you choose a different install
-directory, replace `~/piwos-public` consistently in the clone, launch, autostart and update commands
-throughout this guide. The ecCodes and netCDF4 packages are optional for airport-METAR-only use;
-the command installs them for the regional weather features.
+**COPY AS IS** if you're using the standard installation.
+**OPTIONAL INPUT:** if you'd rather install PIWOS somewhere else, replace `~/piwos-public`
+with your chosen directory in the install, launch, autostart and update commands throughout
+this guide. ecCodes and netCDF4 are included in the command below for the regional weather
+features, but aren't needed if you're only using airport METARs.
 
 ```bash
 sudo apt update
@@ -164,20 +174,23 @@ cp -n aircraft.txt ~/.config/piwos-public/aircraft.txt
 nano ~/.config/piwos-public/airport.json
 ```
 
-The repository is public: no GitHub account, deploy key, or password is needed to clone it over HTTPS.
-The sample config uses **illustrative coordinates and a placeholder identifier**; replace them before
-using live mode. The `-n` option avoids overwriting an existing setup. Do not edit tracked files for
-personal settings, because local tracked changes prevent automatic updates.
+Since this is a public repository, you don't need a GitHub account, deploy key or password
+to clone it over HTTPS. The example config has **placeholder coordinates and an airport identifier**.
+Make sure you change them before running PIWOS in live mode. The `-n` option keeps you from
+overwriting an existing setup. Keep your personal settings in the config folder rather than
+changing tracked files in the repository, since doing so will prevent automatic updates.
 
 ## 2. Airport configuration
 
-Edit `~/.config/piwos-public/airport.json`. Use valid JSON (double quotes, no comments or trailing commas).
-The included template is valid, copyable JSON. The values below are examples, not a real airport
-configuration. **REQUIRED INPUT:** replace `KZZZ`, `40.0`, and `-75.0` with your airport's
-identifier, latitude and longitude. **OPTIONAL INPUT:** replace `Your Airport` and
-`America/New_York` with your airport's actual name and timezone, or omit those fields to use
-the defaults. The remaining fields can stay as shown unless you want the associated feature.
-Use the status column below to determine what to edit; do not add comments to the JSON.
+Open `~/.config/piwos-public/airport.json`. The example below is valid JSON you can copy
+into the file, but it isn't set up for a real airport. JSON needs double quotes and doesn't
+allow comments or trailing commas.
+
+**REQUIRED INPUT:** change `KZZZ`, `40.0`, and `-75.0` to your airport's identifier,
+latitude and longitude. **OPTIONAL INPUT:** change `Your Airport` and `America/New_York`
+to your airport's name and timezone, or remove those fields to use the defaults.
+You can leave everything else as it is unless you want to change a specific feature.
+The table below explains what each field does and which ones you need to change.
 
 ```json
 {
@@ -212,21 +225,24 @@ Use the status column below to determine what to edit; do not add comments to th
 | `airport_layout_file` | **OPTIONAL INPUT** | Local airport geometry JSON path, relative to the airport JSON directory or absolute. Default `null` uses a standard airport marker. |
 | `us_regional_feeds` | **OPTIONAL INPUT** | Boolean `true` or `false` (not quoted). Absent from the template because it defaults automatically based on location: enabled within the contiguous-US bounding box. Set `false` if the regional products do not serve your airport. |
 
-**Minimal live configuration:** if you prefer, keep only the three required fields in the JSON and
-the application will use every omitted field's default. The example name and timezone in the
-full template are placeholders, not the omission defaults.
+**Minimal live configuration:** if all you want is the basic setup, you can leave just the
+three required fields in the JSON. PIWOS will use the defaults for everything you leave out.
+The example name and timezone are placeholders, not the values used when those fields are omitted.
 
-Restart after changing the airport config. **OPTIONAL INPUT:** use `PIWOS_CONFIG` to select a different
-file before launch; replace the path in `PIWOS_CONFIG=/absolute/path/to/airport.json` with the actual
-path to your own JSON. Leave it unset for `~/.config/piwos-public/airport.json`. Live mode refuses to start without
-a config. Demo and offline tests can run without one. Never put credentials in the JSON or commit
-personal settings to a repository.
+Restart PIWOS after editing your airport config. **OPTIONAL INPUT:** if you want to use a different
+config file, set `PIWOS_CONFIG` before launching. In `PIWOS_CONFIG=/absolute/path/to/airport.json`,
+replace the path with the location of your own JSON file. Otherwise, leave it unset and
+PIWOS will use `~/.config/piwos-public/airport.json`.
+
+PIWOS needs a config to run in live mode, but you can still run the demo or offline tests without one.
+Don't put credentials in the JSON or commit your personal settings to the repository.
 
 ## 3. How weather is sourced
 
-PIWOS checks these sources in order of **display priority**:
+PIWOS uses several weather sources so it can still display useful information if a local airport
+report isn't available. The sources below are listed in order of **display priority**:
 
-1. **Airport's online AWOS (optional):** If `awos_url` is set, try that exact endpoint. This can be
+1. **Airport's online AWOS (optional):** If you've set `awos_url`, PIWOS will try that exact endpoint first. This can be
    the airport's raw METAR text endpoint, a public HTML page containing a complete METAR/SPECI on a
    single line, or a JSON object/array containing the raw string in `rawOb`, `metar`, or `raw_text`.
    Example response format (fictional station/report):
@@ -234,64 +250,70 @@ PIWOS checks these sources in order of **display priority**:
    METAR KZZZ 011855Z 27008KT 10SM SCT035 BKN080 04/M02 A3012
    ```
    **OPTIONAL INPUT:** set `awos_url` to the actual raw report/data endpoint rather than the airport's homepage.
-   The fictional METAR above illustrates the endpoint response; it is not a value to paste into your config.
-   A timestamp, matching station and usable wind, visibility and ceiling are required. Arbitrary
-   decoded-only or JavaScript-rendered pages, audio streams, login-protected pages and unstructured
-   text require a provider-specific adapter; PIWOS does not blindly scrape/search the web or invent observations.
+   The METAR above is just an example of what the endpoint should return. Don't paste it into your config.
+   A timestamp, matching station and usable wind, visibility and ceiling are required. Pages with only decoded weather, JavaScript-rendered pages, audio streams, login-protected pages
+   and unstructured text need an adapter specific to that provider. PIWOS won't search random
+   webpages for weather or make up observations.
 2. **NOAA/NWS Aviation Weather Center:** Automatically queries
    [the public METAR API](https://aviationweather.gov/data/api/) using the configured station ID.
-   No key required. Selects the freshest valid same-station observation. Requests run approximately
-   every two minutes, with backoff on failure.
-3. **ATIS Relay (optional):** If a key is supplied, a recent timestamped AWOS transcript can supplement
-   model-derived readings when identity, age, category and reported weather agree.
-   It is *not* an official METAR. This fallback is intentionally conservative; an unverified,
-   conflicting or incomplete transcript is not used.
-4. **NOAA RTMA / Open-Meteo:** Background model/analysis feeds supply fallback estimates.
-   RTMA provides ceiling and visibility in its supported US region. Open-Meteo supplies additional
-   weather globally. Missing or stale category inputs result in UNKNOWN rather than an assumed VFR.
-   Outside the supported regional coverage, a same-station METAR is important for a full flight
-   category; Open-Meteo does not provide a suitable observed ceiling by itself.
-5. **Nearest usable airport METAR:** If no fresh same-station report is available and local
-   core weather is incomplete or stale, PIWOS checks the official AWC current METAR cache,
-   selects the geographically closest other reporting station within the configured
-   `nearby_max_distance_nm` radius, and displays that station’s observation. The station,
-   coordinates, timestamp and required fields are validated. The default age limit is
-   75 minutes; the same `observation_max_age_minutes` setting applies. No API key required.
-   Requests run every five minutes only while the fallback is needed; manual refresh
-   respects a one-minute minimum and rate-limit responses. Normal local weather resumes
-   automatically when it becomes available.
+   No API key is required. PIWOS uses the most recent valid report for your airport, checking about
+   every two minutes and slowing down requests if they fail.
+3. **ATIS Relay (optional):** If you've added an API key, PIWOS can use a recent timestamped AWOS transcript to supplement
+   model-derived weather, as long as the station identity, age, category and reported weather agree.
+   This is *not* an official METAR. PIWOS won't use transcripts it can't verify or that are
+   conflicting or incomplete.
+4. **NOAA RTMA / Open-Meteo:** These provide estimates when airport observations aren't available.
+   RTMA provides ceiling and visibility within its supported US region, while Open-Meteo provides
+   additional weather worldwide. If information needed for the flight category is missing or stale,
+   PIWOS will show UNKNOWN instead of assuming VFR. Outside the supported region, a METAR for your
+   airport is important for a complete flight category, since Open-Meteo alone doesn't provide
+   a suitable observed ceiling.
+5. **Nearest usable airport METAR:** If there isn't a fresh report for your airport and the main weather readings are missing or stale,
+   PIWOS checks the official AWC METAR cache. It'll use the closest other reporting station within
+   your `nearby_max_distance_nm` radius after checking its identity, coordinates, timestamp and
+   required readings. The same `observation_max_age_minutes` setting applies (75 minutes by default).
+   No API key is required. PIWOS only checks this source while it's needed, about every five minutes.
+   Manual refreshes still have a one-minute minimum and respect rate limits. PIWOS switches back
+   to local weather automatically once it's available.
 
-Fresh airport observations determine the category and displayed observation readings even if the model
-disagrees. Missing nonessential observed readings stay unavailable instead of being silently mixed
-with model values. The source and age are visible on the dashboard and via `--once`. METAR cloud
-amounts provide approximate cloud-cover percentages, not measured total cloud fraction. A reported
-clear or non-ceiling sky is shown as “No ceiling reported”; no specific AWOS sensor height is assumed.
-A nearby fallback is labeled with its station identifier and the footer shows its distance
-and observation time. Its category, weather readings, background and icon describe **that
-other station**, not the configured airport. The radar and mini map draw a gold star at
-its reported location, expanding the overview if needed; a single-aircraft following view
-shows a labeled off-map marker when the station lies outside the view. The star disappears
-on return to local weather. The map overlays, lightning, precipitation and daylight times
-stay centered on the configured airport. If no valid nearby report is in range, missing
-data remains unavailable. The raw METAR is printed in `--once` mode when available. METAR files and webpages may be stale even
-when the network is connected; check the displayed observation timestamp.
+If PIWOS has a fresh airport observation, it'll use that observation for the flight category
+and weather readings even if model data disagrees. If a nonessential reading is missing, PIWOS
+leaves it unavailable rather than silently mixing in a model estimate. The source and age are
+shown on the display or by using `--once`. Cloud-cover percentages based on METAR cloud amounts
+are approximate, not measured total cloud cover. If the report indicates clear skies or a
+non-ceiling sky, the display says “No ceiling reported” rather than assuming a specific AWOS sensor height.
 
-Regional optional products: NOAA GOES-19 GLM lightning (last 30 minutes) and Iowa Environmental
-Mesonet NEXRAD mosaic/radar animation. These are regional products, not worldwide services, and
-are disabled outside the default US region unless explicitly enabled. Lightning/radar unavailable
-is not evidence of clear conditions. Radar displays observed imagery with an age warning after
-15 minutes and suppresses images older than 60 minutes. No extra paid API keys are needed.
-Provider availability and terms can change; review their usage conditions.
+If PIWOS switches to a nearby airport's METAR, it'll show that airport's identifier, distance
+and observation time. The weather readings, flight category, background color and weather icon
+are for **that other station**, not your configured airport. A gold star marks its location
+on the radar and mini map, expanding the overview if needed. If the map is following a single
+aircraft and the station is off-screen, a labeled marker points to it instead. The star goes
+away once local weather is available again.
+
+Map overlays, lightning, precipitation and daylight times are still based on your configured
+airport. If there isn't a valid nearby report in range, missing data stays unavailable.
+Use `--once` to see the raw METAR when available. Just because the Pi is connected to the internet
+doesn't mean the METAR file or webpage is up to date, so check the observation timestamp.
+
+PIWOS also supports NOAA GOES-19 GLM lightning data from the last 30 minutes and precipitation
+radar from the Iowa Environmental Mesonet NEXRAD mosaic. These are regional products, not
+worldwide services. They're disabled outside the default US region unless you specifically
+enable them. If lightning or radar data is unavailable, that doesn't mean conditions are clear.
+Radar images older than 15 minutes will show an age warning, and images older than 60 minutes
+won't be displayed. You don't need any extra paid API keys for these features. Check each
+provider's usage terms, since availability and terms can change.
 
 ### Optional API key: ATIS Relay
 
-You can run **without any API keys**. If desired, sign in at [ATIS Relay](https://atisrelay.com/),
-obtain your own API key using the provider's API/account settings and check your plan's allowances.
-**OPTIONAL FEATURE:** the entire key setup below can be skipped. If you enable Relay,
-your own API key is a **REQUIRED INPUT for that feature**. On your Pi, copy these commands as-is;
-enter your actual key at the hidden `ATIS Relay key:` prompt when asked. `RELAY_KEY` is filled
-automatically by that prompt; do not substitute the key into the commands.
-The file is stored outside the checkout:
+PIWOS can run **without any API keys**. If you want to use ATIS Relay, sign in at
+[ATIS Relay](https://atisrelay.com/), get an API key from your account/API settings and
+check the request limits for your plan.
+
+**OPTIONAL FEATURE:** skip this entire step if you don't want to use Relay.
+If you do, your API key is a **REQUIRED INPUT for that feature**. Copy the commands below
+as they are and enter your key when you see the hidden `ATIS Relay key:` prompt.
+The prompt fills in `RELAY_KEY` for you, so don't put your actual key in the commands.
+This saves the key outside the repository:
 
 ```bash
 mkdir -p ~/.config/piwos-public
@@ -302,68 +324,87 @@ unset RELAY_KEY
 chmod 600 ~/.config/piwos-public/atis-relay.key
 ```
 
-Alternatively, **OPTIONAL INPUT:** set the environment variable `ATIS_RELAY_API_KEY` to your own key for the application process using
-your own secret-management mechanism. Do not put the key in source code, a Git remote, a screenshot,
-a shared shell history, or the airport JSON. Remove the key file and unset the variable to disable
-Relay. Restart after changing the key. The same optional key is used for destination lookups.
-The application checks Relay at roughly five-minute intervals and uses an independent traffic
-budget of 30 requests/day and 900/month; verify that your plan supports this. Destination lookups
-are attempted once per airborne session, with reset after landing/expiry. No paid service is
-required for the dashboard itself. The source APIs, ADS-B and OpenStreetMap are best effort,
-and other applications using the same key can consume its quota.
+**OPTIONAL INPUT:** you can also set `ATIS_RELAY_API_KEY` through your own secure environment
+variable setup. Don't put the key in the source code, a Git remote, screenshots, shared shell
+history or the airport JSON. To disable Relay, remove the key file and unset the variable.
+Restart PIWOS after changing the key.
+
+PIWOS checks Relay about every five minutes. The same key is also used for aircraft destination
+lookups, which have a separate traffic budget of 30 requests per day and 900 per month.
+PIWOS attempts one destination lookup per airborne session, resetting it after landing or expiry.
+Make sure your plan supports this, especially if you're using the same key for other applications.
+
+The dashboard itself doesn't require a paid service. Availability of the weather APIs,
+ADS-B and OpenStreetMap data isn't guaranteed.
 
 ## 4. Aircraft tracking and optional map overlays
 
-**OPTIONAL FEATURE — aircraft watchlist.** The repository includes an intentionally empty
-`aircraft.txt`. Copy it to your local configuration folder as in step 1, then edit **the local copy**.
-**COPY AS IS** for the default watchlist path; if you set `aircraft_file` to a different path,
-open that file instead:
+**OPTIONAL FEATURE — aircraft watchlist.** If there are specific aircraft you'd like PIWOS
+to track, add them to `aircraft.txt`. The file included in the repository is intentionally blank.
+Copy it into your config folder as shown in step 1 and make your changes to **the local copy**.
+**COPY AS IS** if you're using the default watchlist path. If you changed `aircraft_file`
+in the airport config, open that file instead:
 
 ```bash
 nano ~/.config/piwos-public/aircraft.txt
 ```
 
-**OPTIONAL INPUT:** enter one of your chosen US N-numbers per line; PIWOS calculates its Mode-S
-address. For a registration that does not use the US N-number allocation, use the format
-`REGISTRATION,HEXADDRESS` — **both placeholders must be replaced** with the aircraft's actual
-registration and its corresponding six-digit Mode-S hexadecimal address. Blank lines and `#` comments are allowed. Leave it empty to disable watchlist queries. The watched aircraft's **fresh airborne** reports from adsb.fi rotate between weather
-and radar every 15 seconds by default; precipitation can also trigger rotation. Empty/grounded lists
-remain on weather. A feed failure or stale report is labeled unavailable, not proof aircraft are grounded.
-Aircraft reports and destinations are not guaranteed, and may be outside the viewport.
-On the radar and mini map, fresh off-screen aircraft with valid positions receive orange edge
-pins showing registration, compass direction and distance in nautical miles from your configured
-airport, and the aircraft's reported true ground track (TRK). The chevron points outward toward
-the aircraft's location; its aircraft icon separately rotates to the reported ground track.
-Unknown track is shown as unavailable. These pins do not change map zoom or invent positions;
-on crowded or small displays a pin may not fit, but the full radar roster still lists the aircraft.
+**OPTIONAL INPUT:** enter one US N-number per line. PIWOS will calculate the aircraft's Mode-S
+address for you. If you're adding an aircraft with a non-US registration, use
+`REGISTRATION,HEXADDRESS` instead. Replace **both placeholders** with the aircraft's actual
+registration and six-digit Mode-S hexadecimal address. You can also leave blank lines or
+add comments starting with `#`. If you don't want PIWOS to query a watchlist, leave the file empty.
 
-While a radar or mini map is active, the public adsb.fi geographic endpoint also polls
-airborne traffic around the **airport coordinates in your own configuration** every ten seconds.
-The query radius covers the configured airport/KML overview; only fresh positioned non-watchlist
-contacts below the selected barometric altitude limit (15,000 ft by default) and inside
-both the overview and displayed viewport appear. Gray icons show the registration, reported
-flight identifier/callsign when distinct, ICAO aircraft type, and altitude on the full map
-when space permits. The broadcast identifier is not necessarily a commercial flight number.
-If registration is unavailable, the label shows the reported hex ID; UNK indicates an unavailable type.
-Use Menu → Local traffic altitude to adjust the limit from 1,000 to 65,000 ft in 1,000 or
-5,000 ft increments or reset to 15,000 ft. The setting is saved between restarts and applies
-immediately without additional API requests. Orange watched aircraft retain their registration labels. Both groups use approximate type-specific silhouettes (single-engine, twin, jet,
-airliner, helicopter, glider) rotated to reported track. Unknown types retain the generic icon.
-Non-watchlist traffic does not change zoom, trigger page rotation, enter the roster, get off-map
-pins or consume destination API requests. The shared ADS-B rate limiter protects both queries;
-fixed overlays and watched contacts take priority in crowded views.
+If an aircraft on the watchlist has a **fresh airborne** report from adsb.fi, PIWOS will switch
+between the weather and radar screens every 15 seconds by default. Precipitation can also trigger
+this. Otherwise, when the list is empty or the aircraft are grounded, PIWOS stays on weather.
+If a feed fails or the report is stale, the data is marked unavailable rather than assuming
+the aircraft are grounded. Aircraft reports and destinations aren't guaranteed, and aircraft
+may be outside the displayed map.
 
-- **OPTIONAL INPUT — KML overlay:** To display your own practice areas and landmarks, save your own KML file as
-  `~/.config/piwos-public/overlay.kml`. Standard KML polygon outer boundaries and point placemarks
-  are supported. Supply your own placemark names and longitude/latitude coordinates. The default
-  filename can be kept, or set `overlay_file` to your chosen path. With no KML, the map centers on the configured airport.
-- **OPTIONAL INPUT — airport geometry:** To supply runway, taxiway, apron and building geometry, create your own JSON file such as
+On the radar and mini map, watched aircraft with fresh positions outside the map get orange
+pins along the edges. These show the registration, compass direction and distance in nautical
+miles from your configured airport, as well as the reported true ground track (TRK).
+The chevron points toward the aircraft's location, while the aircraft icon rotates to its
+reported track. If track is unknown, it's shown as unavailable. The pins don't change the
+map zoom or make up positions. Some pins may not fit on a small or crowded screen, but the
+aircraft will still be listed in the full radar roster.
+
+When the radar or mini map is on screen, PIWOS also checks for airborne traffic around
+**your configured airport coordinates** using the public adsb.fi geographic endpoint every
+ten seconds. The query radius covers the configured airport/KML overview. For aircraft that
+aren't on your watchlist, PIWOS only shows fresh contacts with positions inside both the
+overview and the current map view, below the selected barometric altitude limit.
+
+These aircraft are shown in gray. When there's enough room on the full map, the label shows
+their registration, flight identifier/callsign (if different), ICAO aircraft type and altitude.
+Keep in mind that a broadcast identifier isn't necessarily a commercial flight number.
+If the registration is unavailable, PIWOS uses the aircraft's hex ID. UNK means the type
+is unavailable.
+
+You can change the altitude limit in Menu → Local traffic altitude. It defaults to 15,000 ft
+and can be adjusted between 1,000 and 65,000 ft in 1,000 or 5,000 ft increments, or reset to
+the default. PIWOS saves this setting and applies changes immediately without extra API requests.
+
+Aircraft on your watchlist remain orange with their registration labels. Both groups use
+approximate aircraft silhouettes (single-engine, twin, jet, airliner, helicopter and glider)
+rotated to the reported track. Unknown types use the generic icon. Aircraft not on the
+watchlist don't affect map zoom, trigger screen switching, appear in the roster, get off-map
+pins or use destination API requests. Both queries share an ADS-B rate limiter. Fixed overlays
+and watched aircraft take priority if the map gets crowded.
+
+- **OPTIONAL INPUT — KML overlay:** If you want your own practice areas or landmarks shown on the map, save your KML file as
+  `~/.config/piwos-public/overlay.kml`. PIWOS supports standard KML polygon outer boundaries and point placemarks. Use your own
+  placemark names and longitude/latitude coordinates. You can keep the default filename or
+  set `overlay_file` to a different path. Without a KML file, the map centers on your airport.
+- **OPTIONAL INPUT — airport geometry:** If you'd like the map to show the actual runways, taxiways, aprons and buildings at your
+  airport, create a JSON file such as
   `~/.config/piwos-public/airport_layout.json` and set `"airport_layout_file": "airport_layout.json"`
   in your airport configuration (replace the filename if you choose a different path).
-  To enable the geometry feature, **REQUIRED INPUT for that feature:** supply the actual coordinates
-  of every feature you want drawn. Shape coordinates are **[latitude, longitude]** (KML uses
-  longitude, latitude). The following schema uses illustrative numbers — replace all sample
-  coordinate pairs with your own, or leave unused feature arrays empty:
+  **REQUIRED INPUT for that feature:** enter the actual coordinates for each feature you
+  want drawn. Coordinates in this file are **[latitude, longitude]**, unlike KML, which uses
+  longitude, latitude. The example below uses placeholder coordinates. Replace them with your
+  own coordinates or leave the arrays for features you don't need empty:
 
   ```json
   {
@@ -377,16 +418,17 @@ fixed overlays and watched contacts take priority in crowded views.
   Runways are two endpoints, taxiways are paths, and apron/building entries are polygons.
   Do not use an illustrative layout for navigation. The airport marker works without geometry.
 
-Map tiles use OpenStreetMap's public tile service and local cache. Use in accordance with
-[OpenStreetMap copyright](https://www.openstreetmap.org/copyright) and
-[tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
-Radar overlays, KML, aircraft labels and optional airport geometry remain georeferenced to your own location.
+PIWOS uses OpenStreetMap's public tile service and caches map tiles locally. See
+[OpenStreetMap copyright](https://www.openstreetmap.org/copyright) and the
+[tile usage policy](https://operations.osmfoundation.org/policies/tiles/) for usage requirements.
+Radar, KML, aircraft labels and optional airport geometry stay aligned with their geographic locations.
 
 ## 5. Start and verify
 
-From the Pi desktop Terminal, **COPY AS IS** if using the standard installation directory.
-The offline test and one-shot weather commands are optional verification steps; launch PIWOS
-with the last command. The `--fullscreen` option is optional.
+Now that PIWOS is set up, you can start it from Terminal on the Pi's desktop.
+**COPY AS IS** if you used the standard installation directory. The offline test and single
+weather check are optional and can be used to make sure things are working. The last command
+is what actually launches PIWOS. Remove `--fullscreen` if you'd prefer a resizable window.
 
 ```bash
 cd ~/piwos-public
@@ -402,13 +444,13 @@ bash run-weather.sh --fullscreen
 - **OPTIONAL** — `--light`: light theme; default is dark. Use `--dark` to explicitly request dark mode.
 - **OPTIONAL** — run `python3 piwos.py --help` to see command-line options.
 
-Use `run-weather.sh` for automatic updates. Running the Python file directly is useful for local
-testing but does not provide the Git update wrapper.
+Normally, you'll want to use `run-weather.sh` to launch PIWOS, since it also handles automatic
+updates. You can run the Python file directly for testing, but it won't have the Git update wrapper.
 
 ### Optional advanced launch variables
 
-All of these may be left unset. If you use them, change only the value on the right of the
-assignment; keep the variable name as written. The normal launcher needs none of them.
+You don't need to set any of these variables for a normal launch. If you do want to use one,
+change only the value on the right side of the assignment. Leave the variable name as written.
 
 | Environment variable | Input status | Value / default |
 | --- | --- | --- |
@@ -420,13 +462,16 @@ assignment; keep the variable name as written. The normal launcher needs none of
 
 ## 6. Automatically launch at desktop login (optional)
 
-This uses Raspberry Pi OS Desktop's XDG autostart. Keep the Pi set to boot into its desktop
-session (desktop auto-login is optional; it is required for unattended graphical startup).
-**OPTIONAL FEATURE:** create the shortcut over SSH as the normal Pi user.
-**COPY AS IS** for the standard installation. **OPTIONAL INPUT:** change the launcher path
-in the `Exec=` line if you installed elsewhere; change the `Name=` text only if you prefer
-another label. `$HOME` expands automatically to the current user's home directory. Remove
-`--fullscreen` if you prefer a window.
+If you're using PIWOS as an always-on display, you can have it start automatically whenever
+the Pi logs in to its desktop. This uses Raspberry Pi OS Desktop's XDG autostart.
+Make sure the Pi is set to boot into its desktop session. Desktop auto-login is optional,
+but you'll need it if you want PIWOS to start without anyone logging in manually.
+
+**OPTIONAL FEATURE:** you can create the autostart shortcut through SSH as your normal Pi user.
+**COPY AS IS** if you used the standard installation. **OPTIONAL INPUT:** if you installed PIWOS
+somewhere else, change the launcher path in the `Exec=` line. You can also change `Name=`
+if you want a different shortcut name. `$HOME` automatically uses your home directory.
+Remove `--fullscreen` if you'd rather launch in a window.
 
 ```bash
 mkdir -p ~/.config/autostart
@@ -439,10 +484,12 @@ Terminal=false
 EOF_AUTOSTART
 ```
 
-Log out and back in or reboot to test. If you installed elsewhere, adjust the path.
-**OPTIONAL FEATURE — desktop shortcut:** To create a clickable shortcut instead (or in addition),
-copy the desktop file to your desktop folder and mark it executable. **COPY AS IS** for the
-standard Raspberry Pi Desktop folder; replace `~/Desktop` only if your desktop uses a different path:
+Log out and back in or reboot the Pi to make sure it works. If you installed PIWOS in a
+different directory, adjust the path.
+**OPTIONAL FEATURE — desktop shortcut:** if you'd also like a shortcut on the desktop, or want
+one instead of autostart, copy the desktop file to your desktop folder and make it executable.
+**COPY AS IS** for the standard Raspberry Pi Desktop folder; change `~/Desktop` only if
+your desktop uses a different path:
 
 ```bash
 mkdir -p ~/Desktop
@@ -450,15 +497,16 @@ cp ~/.config/autostart/piwos-public.desktop ~/Desktop/
 chmod +x ~/Desktop/piwos-public.desktop
 ```
 
-Some desktop environments ask you to mark a launcher trusted before first use.
-To disable auto-start, delete just the autostart desktop file.
-A full GUI launched over plain SSH may fail with “no display name”; run it in the Pi's already
-logged-in graphical session. Use `--once` and `--test` via SSH to diagnose without a GUI.
+Your desktop environment may ask you to mark the shortcut as trusted the first time you
+use it. If you want to turn off autostart, just delete the desktop file from the autostart folder.
+Trying to launch the full GUI from plain SSH may give you a “no display name” error. Launch it
+in the Pi's logged-in graphical session instead. You can still use `--once` and `--test` over
+SSH to check things without opening the display.
 
 ## 7. Menu and controls
 
-All menu preferences, preview selections and keyboard controls are **optional**. No manual
-input is needed for the default display.
+Everything in the menu, including the test modes, is optional. If you're happy with the
+default display, you don't need to change any of these settings.
 
 | Feature | Description |
 | --- | --- |
@@ -479,36 +527,44 @@ input is needed for the default display.
 | Christmas Mode | Optional lights, three stockings, North Pole fictional heading, sleigh symbols, benign-weather reindeer artwork and 20 fictional remarks shuffled every 30 seconds without repeats until the full set is shown. Off by default; saved between restarts. |
 | Quit PIWOS | Exit application and update wrapper. |
 
-Keyboard: D toggles theme, R rounding, M mini map, F11 fullscreen, Escape closes the menu or exits
-fullscreen, Ctrl+Q quits. The cursor hides after ten seconds without activity.
-Preview modes hold weather rather than automatic radar cycling; disable tests and mini map to return
-to rotation. Christmas Mode never changes the configured location, observations or measured aircraft
-positions. Significant weather retains the ordinary icon, and actual conditions remain in text.
+You can also use the keyboard: D to switch themes, R to toggle rounding, M for the mini map,
+F11 for fullscreen, Escape to close the menu or exit fullscreen, and Ctrl+Q to quit.
+The cursor hides after ten seconds without activity.
 
-Aircraft markers use six bundled transparent PNGs in `assets/aircraft/`: single-engine GA,
-multi-engine GA (twin silhouette), military, airliner, helicopter, and the Christmas-only sleigh.
-Reported type codes and available ADS-B metadata determine the class; unknown types use a neutral
-single-engine silhouette. Images are tinted for the existing map colors and dimming, rotated to
-the nearest five degrees of reported track, and cached. Contacts without track retain a dot.
-No additional Python dependency or runtime asset download is required.
+The preview modes keep PIWOS on the weather screen rather than switching to radar automatically.
+Turn off the tests and mini map to return to the normal rotation. Christmas Mode is purely
+visual and never changes your configured airport, weather observations or measured aircraft
+positions. Significant weather still uses the normal weather icon, and actual conditions
+are still shown in the text.
+
+PIWOS includes six transparent aircraft PNGs in `assets/aircraft/`: single-engine GA,
+multi-engine GA (twin silhouette), military, airliner, helicopter and a sleigh for Christmas Mode.
+The reported type code and available ADS-B information determine which icon to use.
+If the type is unknown, PIWOS uses a neutral single-engine silhouette. The icons are tinted to
+match the map colors and dimming, rotated to the nearest five degrees of reported track and
+cached. Aircraft without reported track are shown as dots. You don't need to install another
+Python library or download any additional graphics.
 
 
 ## 8. Updates, persistence and troubleshooting
 
-The launcher checks GitHub at start and every five minutes, installs only a clean fast-forward update
-after running the fetched revision's offline tests, and restarts on success. It keeps the existing
-version running if the check/test fails. A manual check is available in the menu. There is **no
-automatic synchronization from the development repository**: public releases are reviewed and
-published separately. Public updates follow this repo's `main` branch, not another repository's history.
+When PIWOS starts, the launcher checks GitHub for updates, then checks again every five
+minutes. It only installs a clean fast-forward update after running the offline tests for
+the fetched version. If they pass, PIWOS restarts. If the check or tests fail, the current
+version keeps running. You can also check for updates manually from the menu.
 
-Your `~/.config/piwos-public/` files are independent of the Git repository. They include airport JSON,
-watchlist, overlay, optional key and saved display preferences; back up this folder locally (protect
-the secret key). Updates do not change those files. Delete or turn off the optional holiday setting
-via the menu; the holiday art lives in `christmas_mode.py`.
+There is **no automatic synchronization from the development repository**. Public releases
+are reviewed and published separately, and the updater follows this repository's `main` branch.
 
-**OPTIONAL — manual update:** when the program is stopped, copy these commands as-is if
-using the standard installation directory. Replace the checkout path only if you installed elsewhere.
-The fullscreen launch option is optional.
+Your airport config, aircraft watchlist, overlay, optional API key and saved display settings
+are stored separately from the repository in `~/.config/piwos-public/`. Updates won't change
+these files. It's a good idea to back up the folder locally and keep your API key private.
+You can disable Christmas Mode from the menu or delete its saved setting. The holiday
+graphics are in `christmas_mode.py`.
+
+**OPTIONAL — manual update:** if you'd rather update PIWOS yourself, stop it first and
+copy these commands as-is. If you installed PIWOS somewhere else, change the checkout path.
+You can also remove `--fullscreen` if you want to launch it in a window.
 
 ```bash
 cd ~/piwos-public
@@ -518,18 +574,25 @@ python3 piwos.py --test
 bash run-weather.sh --fullscreen
 ```
 
-If tracked files have local edits, the updater will refuse to overwrite them. Make a backup and
-move personal changes into the external config folder; do not force-reset files you want to keep.
-Use `python3 piwos.py --once` if weather is unavailable. Verify the exact station code, coords,
-timezone, the current timestamp, internet access, and the optional AWOS URL. For a config parsing
-error, run `python3 -m json.tool ~/.config/piwos-public/airport.json` (**OPTIONAL INPUT:** replace
-the path if you selected a custom configuration file).
-If the GUI cannot start, confirm Raspberry Pi OS **Desktop**, a working monitor, and `python3-tk`.
-If NOAA decoding or lightning is unavailable, install the optional ecCodes and netCDF4 packages listed
-in installation; a current station METAR can work without those regional decoders.
+If you've made changes to tracked files, the updater won't overwrite them. Back up your
+changes and move personal settings into the config folder. Don't force-reset anything
+you want to keep.
+
+If the weather isn't showing up, try `python3 piwos.py --once`. Double-check the station
+identifier, coordinates, timezone, timestamp, internet connection and optional AWOS URL.
+If PIWOS says there is a problem parsing the config, run
+`python3 -m json.tool ~/.config/piwos-public/airport.json` (**OPTIONAL INPUT:** change the path
+if you use a different config file).
+
+If the GUI won't launch, make sure you're running Raspberry Pi OS **Desktop**, have a working
+display and have installed `python3-tk`. If NOAA decoding or lightning isn't working, make
+sure the optional ecCodes and netCDF4 packages from the installation section are installed.
+You can still get a current station METAR without those regional weather libraries.
 
 
-The static analysis badge reports the Pylint score for production Python source (A ≥ 9, B ≥ 8, C ≥ 7, D ≥ 6, F below 6, out of 10). Tests and optional decoder module imports are excluded from the score. It measures code quality, not aviation safety or weather accuracy.
+The static analysis badge shows the Pylint score for PIWOS's production Python code
+(A ≥ 9, B ≥ 8, C ≥ 7, D ≥ 6, F below 6, out of 10). Tests and optional decoder imports are
+excluded. The score is an indicator of code quality, not aviation safety or weather accuracy.
 
 ## 9. Data sources / credits
 
