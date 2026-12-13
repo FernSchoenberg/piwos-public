@@ -685,9 +685,9 @@ def dim_photo(image, tk, brightness, dark_map=False):
 
 
 def repo_update_time():
-    """Read the local checkout's latest Git HEAD movement (clone or update).
-    Do this once per launch; the updater restarts the GUI after installing.
-    """
+    """Read the local checkout's latest Git HEAD movement (clone or update)."""
+    if sys.platform == "darwin" and getattr(sys, "frozen", False):
+        return None
     try:
         line = subprocess.run(
             ["git", "-C", str(Path(__file__).resolve().parent), "reflog", "-1",
@@ -2046,7 +2046,9 @@ def rain_radar_footer(feed, now):
 # Web-Mercator slippy-map tiles. Only currently displayed tiles are requested;
 # the normal OpenStreetMap service is a best-effort public resource.
 TILE_SIZE = 256
-MAP_CACHE = (Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "PIWOS" / "cache" if sys.platform == "win32" else Path.home() / ".cache" / "piwos-public") / "osm-tiles"
+MAP_CACHE = (Path.home() / "Library" / "Caches" / "PIWOS" if sys.platform == "darwin" else
+             Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "PIWOS" / "cache" if sys.platform == "win32"
+             else Path.home() / ".cache" / "piwos-public") / "osm-tiles"
 TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 MAP_AGENT = "PIWOS/1.0 (personal Raspberry Pi airport weather display)"
 MAP_CACHE_SECONDS = 7 * 86400
@@ -4164,7 +4166,7 @@ def write_plane_cursor(folder):
 
 def load_plane_cursor(root, tk):
     """Use a real X11/Xwayland cursor, not a drawing that intercepts clicks."""
-    if sys.platform == "win32":
+    if sys.platform in ("win32", "darwin"):
         return None, None
     folder = None
     try:
@@ -4289,8 +4291,8 @@ def menu_entries(theme, page="main", refreshing=False):
         ("Switch to light mode" if theme["dark"] else "Switch to dark mode", "theme"),
         ("Rounding: " + ("ON" if theme["rounded"] else "OFF"), "rounding"),
         ("Refresh requested" if refreshing else "Refresh weather / aircraft", "refresh"),
-        *([("Check Windows releases", "windows_releases"), ("Edit Configuration", "edit_configuration")]
-          if sys.platform == "win32" else [(git_update_menu_label(theme), "repo_sync")]),
+        *([("Check for releases", "desktop_releases"), ("Edit Configuration", "edit_configuration")]
+          if sys.platform in ("win32", "darwin") else [(git_update_menu_label(theme), "repo_sync")]),
         ("ATIS relay text: " + ("ON" if theme.get("relay_transcript",False) else "OFF"), "relay_transcript"),
         ("Mini Map: " + ("ON" if theme["mini"] else "OFF"), "mini"),
         ("KML place labels: " + ("ON" if theme["landmark_labels"] else "OFF"), "landmark_labels"),
@@ -4384,7 +4386,7 @@ def diagnostic_footer_positions(bottom, line_height, left_count, right_count, tr
     return left_bottom,right_bottom,top
 
 
-WINDOWS_RESTART_REQUESTED = False
+DESKTOP_RESTART_REQUESTED = False
 
 
 def launch_gui(demo=None, dark=True, fullscreen=False):
@@ -5008,7 +5010,7 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
 
     def menu_action(action):
         nonlocal cycle_start,git_error_until
-        if action == "windows_releases":
+        if action == "desktop_releases":
             import webbrowser
             webbrowser.open("https://github.com/FernSchoenberg/piwos-public/releases")
             close_menu()
@@ -5016,13 +5018,13 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
             return
         if action == "edit_configuration":
             from tkinter import messagebox
-            from windows_setup import run_setup
+            from desktop_setup import run_setup
             close_menu()
             if run_setup(parent=root, editing=True, dark=theme["dark"],
                          fullscreen=bool(borderless_fullscreen or root.attributes("-fullscreen"))):
                 messagebox.showinfo("PIWOS", "Configuration saved. PIWOS will restart to apply your settings.", parent=root)
-                global WINDOWS_RESTART_REQUESTED
-                WINDOWS_RESTART_REQUESTED = True
+                global DESKTOP_RESTART_REQUESTED
+                DESKTOP_RESTART_REQUESTED = True
                 close()
             else:
                 redraw()

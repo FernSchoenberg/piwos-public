@@ -6,12 +6,14 @@ No feed, aircraft position, weather calculation, or flight category is changed.
 import math
 import os
 import random
+import sys
 import tempfile
 import time
 from pathlib import Path
 
 SETTING = (Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming"))) / "PIWOS"
-           if os.name == "nt" else Path.home() / ".config" / "piwos-public") / "christmas-mode"
+           if os.name == "nt" else Path.home() / "Library" / "Application Support" / "PIWOS"
+           if sys.platform == "darwin" else Path.home() / ".config" / "piwos-public") / "christmas-mode"
 HEADING = "North Pole | XMAS"  # Deliberately fictional identifier.
 WRAPPED_HEADING = "North Pole\n| XMAS"
 AIRPORT_LABEL = "North Pole"

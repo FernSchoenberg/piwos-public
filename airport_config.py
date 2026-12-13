@@ -3,12 +3,14 @@ import json
 import math
 import os
 import re
+import sys
 from pathlib import Path
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 CONFIG_DIR = (Path(os.environ.get("APPDATA", str(Path.home() / "AppData" / "Roaming"))) / "PIWOS"
-              if os.name == "nt" else Path.home() / ".config" / "piwos-public")
+              if os.name == "nt" else Path.home() / "Library" / "Application Support" / "PIWOS"
+              if sys.platform == "darwin" else Path.home() / ".config" / "piwos-public")
 DEFAULT_CONFIG = CONFIG_DIR / "airport.json"
 # Synthetic offline fixture; never used for a live display.
 TEST_CONFIG = dict(icao="KZZZ", name="Demo Airport", latitude=40.0,
