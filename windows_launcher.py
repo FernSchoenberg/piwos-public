@@ -39,11 +39,17 @@ def self_check(path):
 def main():
     from tkinter import messagebox
     from windows_setup import PREFS, read_json, run_setup
+    import certifi
+    os.environ.setdefault("SSL_CERT_FILE", certifi.where())
     DEFAULT_CONFIG.parent.mkdir(parents=True, exist_ok=True)
     if sys.stdout is None:
         sys.stdout = open(DEFAULT_CONFIG.parent / "piwos.log", "a", encoding="utf-8", buffering=1)
     if sys.stderr is None:
         sys.stderr = sys.stdout
+    if len(sys.argv) == 3 and sys.argv[1] == "--apply-desktop-update":
+        from desktop_update import apply_update
+        apply_update(sys.argv[2])
+        return
     if len(sys.argv) == 3 and sys.argv[1] == "--self-check":
         self_check(sys.argv[2])
         return

@@ -20,17 +20,17 @@ jobs:
           python-version: '3.12'
           architecture: x64
       - name: Install build dependencies
-        run: python -m pip install pyinstaller eccodes==2.50.1 netCDF4 tzdata timezonefinder
+        run: python -m pip install pyinstaller eccodes==2.50.1 netCDF4 tzdata timezonefinder certifi
       - name: Prepare offline airport lookup
         run: python build_airport_lookup.py
       - name: Compile Python sources
-        run: python -m py_compile piwos.py airport_config.py christmas_mode.py windows_setup.py windows_launcher.py
+        run: python -m py_compile piwos.py airport_config.py christmas_mode.py windows_setup.py windows_launcher.py desktop_update.py desktop_version.py
       - name: Test setup validation and airport lookup
-        run: python -m unittest test_windows_setup
+        run: python -m unittest test_windows_setup test_desktop_update
       - name: Package standalone executable
         shell: pwsh
         run: |
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name PIWOS-Windows-x64 --collect-all eccodes --collect-all gribapi --collect-all netCDF4 --collect-all tzdata --hidden-import airport_observation --hidden-import christmas_mode --add-data "airport_config.py;." --add-data "airport_observation.py;." --add-data "christmas_mode.py;." --add-data "airport_lookup.csv;." --add-data "logo.png;." --add-data "assets;assets" windows_launcher.py
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name PIWOS-Windows-x64 --collect-all eccodes --collect-all gribapi --collect-all netCDF4 --collect-all tzdata --collect-all certifi --hidden-import airport_observation --hidden-import christmas_mode --add-data "airport_config.py;." --add-data "airport_observation.py;." --add-data "christmas_mode.py;." --add-data "airport_lookup.csv;." --add-data "logo.png;." --add-data "assets;assets" windows_launcher.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify bundled native libraries, lookup and Tk
         shell: pwsh
@@ -46,3 +46,27 @@ jobs:
           name: PIWOS-Windows-x64-development
           path: dist/PIWOS-Windows-x64.exe
           if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/windows-development'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: PIWOS-Windows-x64-development
+          path: release
+      - name: Publish verified Windows updater beta
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          test -s PIWOS-Windows-x64.exe
+          sha256sum PIWOS-Windows-x64.exe > SHA256SUMS.txt
+          tag=windows-v0.1.1-beta
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
+          gh release create "$tag" PIWOS-Windows-x64.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS for Windows — Beta 0.1.1" --notes "Adds in-app update checking, checksum verification and restart installation. Manually install this version once to enable future updates. Unsigned beta; full update installation testing remains outstanding. For informational use only; not for operational flight decisions or satisfying aviation weather requirements." --latest=false
