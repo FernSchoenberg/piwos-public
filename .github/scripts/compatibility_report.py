@@ -114,9 +114,10 @@ def evaluate(issue, readme, apply=False):
     start = readme.index(START)
     end = readme.index(END, start)
     section = readme[start:end]
-    # Accept older Pi 5 reports that predate the separate RAM rows.
-    if model == "Raspberry Pi 5" and f"| Raspberry Pi 5 ({ram}) |" in section:
-        model = f"Raspberry Pi 5 ({ram})"
+    # Accept older reports that used a grouped model name before RAM rows were split.
+    # Resolve only an exact existing row; never remap an explicitly selected RAM variant.
+    if model_family(model) == model and f"| {model} ({ram}) |" in section:
+        model = f"{model} ({ram})"
     matches = []
     for line in section.splitlines():
         if line.startswith("| "):

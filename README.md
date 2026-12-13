@@ -57,13 +57,15 @@ a display and network access. They are based on hardware capabilities, not bench
 Successful testing does not mean every feature or RAM variant has been independently tested.
 Higher-RAM variants of the same model are considered very likely compatible when a lower-RAM
 variant has passed testing; this is an inference, not a hardware test. The testing column remains
-blank for untested rows. For grouped RAM options, the note applies only to untested capacities above a tested capacity.
+blank for untested rows. Each listed RAM capacity has its own row.
 
 | Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
 | --- | --- | --- | --- |
 | Raspberry Pi 1 Model A | 256 MB | Unlikely; insufficient memory for reliable desktop operation |  |
-| Raspberry Pi 1 Model B | 256 / 512 MB | 256 MB: Unlikely; 512 MB: Possibly, with a lightweight desktop and limited performance |  |
-| Raspberry Pi 1 Model A+ | 256 / 512 MB | 256 MB: Unlikely; 512 MB: Possibly, with a lightweight desktop and limited performance |  |
+| Raspberry Pi 1 Model B (256 MB) | 256 MB | Unlikely; insufficient memory for reliable desktop operation |  |
+| Raspberry Pi 1 Model B (512 MB) | 512 MB | Possibly; lightweight desktop and limited performance |  |
+| Raspberry Pi 1 Model A+ (256 MB) | 256 MB | Unlikely; insufficient memory for reliable desktop operation |  |
+| Raspberry Pi 1 Model A+ (512 MB) | 512 MB | Possibly; lightweight desktop and limited performance |  |
 | Raspberry Pi 1 Model B+ | 512 MB | Possibly; lightweight desktop and limited performance |  |
 | Raspberry Pi 2 Model B | 1 GB | Likely; radar may be slow |  |
 | Raspberry Pi 3 Model B | 1 GB | Likely |  |
@@ -90,9 +92,18 @@ blank for untested rows. For grouped RAM options, the note applies only to untes
 | Raspberry Pi Compute Module 1 | 512 MB | Possibly; lightweight desktop and limited performance |  |
 | Raspberry Pi Compute Module 3 / 3 Lite | 1 GB | Likely |  |
 | Raspberry Pi Compute Module 3+ / 3+ Lite | 1 GB | Likely |  |
-| Raspberry Pi Compute Module 4 / 4 Lite | 1 / 2 / 4 / 8 GB | Likely |  |
-| Raspberry Pi Compute Module 4S / 4S Lite | 1 / 2 / 4 / 8 GB | Likely |  |
-| Raspberry Pi Compute Module 5 / 5 Lite | 2 / 4 / 8 / 16 GB | Likely |  |
+| Raspberry Pi Compute Module 4 / 4 Lite (1 GB) | 1 GB | Likely |  |
+| Raspberry Pi Compute Module 4 / 4 Lite (2 GB) | 2 GB | Likely |  |
+| Raspberry Pi Compute Module 4 / 4 Lite (4 GB) | 4 GB | Likely |  |
+| Raspberry Pi Compute Module 4 / 4 Lite (8 GB) | 8 GB | Likely |  |
+| Raspberry Pi Compute Module 4S / 4S Lite (1 GB) | 1 GB | Likely |  |
+| Raspberry Pi Compute Module 4S / 4S Lite (2 GB) | 2 GB | Likely |  |
+| Raspberry Pi Compute Module 4S / 4S Lite (4 GB) | 4 GB | Likely |  |
+| Raspberry Pi Compute Module 4S / 4S Lite (8 GB) | 8 GB | Likely |  |
+| Raspberry Pi Compute Module 5 / 5 Lite (2 GB) | 2 GB | Likely |  |
+| Raspberry Pi Compute Module 5 / 5 Lite (4 GB) | 4 GB | Likely |  |
+| Raspberry Pi Compute Module 5 / 5 Lite (8 GB) | 8 GB | Likely |  |
+| Raspberry Pi Compute Module 5 / 5 Lite (16 GB) | 16 GB | Likely |  |
 | Raspberry Pi Pico / Pico H / Pico W / Pico WH | 264 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
 | Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
 

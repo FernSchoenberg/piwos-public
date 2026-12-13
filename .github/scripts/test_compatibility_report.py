@@ -86,6 +86,26 @@ class CompatibilityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             MODULE.evaluate(issue("Raspberry Pi 5 (4 GB)", "8 GB"), original, apply=True)
 
+    def test_split_remaining_ram_variants(self):
+        groups = [["Raspberry Pi 1 Model B",["256 MB","512 MB"]],["Raspberry Pi 1 Model A+",["256 MB","512 MB"]],["Raspberry Pi Compute Module 4 / 4 Lite",["1 GB","2 GB","4 GB","8 GB"]],["Raspberry Pi Compute Module 4S / 4S Lite",["1 GB","2 GB","4 GB","8 GB"]],["Raspberry Pi Compute Module 5 / 5 Lite",["2 GB","4 GB","8 GB","16 GB"]]]
+        for model, capacities in groups:
+            with self.subTest(model=model):
+                original = fixture([
+                    f"| {model} ({ram}) | {ram} | Likely |  |"
+                    for ram in capacities
+                ])
+                ram = capacities[0]
+                state, updated = MODULE.evaluate(issue(f"{model} ({ram})", ram), original, apply=True)
+                self.assertEqual(state, "updated")
+                checked = next(line for line in updated.splitlines() if line.startswith(f"| {model} ({ram}) |"))
+                self.assertIn("✅", checked)
+                for higher in capacities[1:]:
+                    self.assertIn(f"| {model} ({higher}) | {higher} | Likely; Very likely compatible — same model tested with lower RAM capacity |  |", updated)
+                self.assertEqual(MODULE.evaluate(issue(model, ram), original, apply=True), (state, updated))
+                self.assertEqual(MODULE.higher_ram_estimates(updated), updated)
+                with self.assertRaises(ValueError):
+                    MODULE.evaluate(issue(f"{model} ({ram})", capacities[-1]), original, apply=True)
+
     def test_no_cross_model_inference(self):
         original = fixture([
             "| Raspberry Pi 1 Model B | 256 / 512 MB | Possibly |  |",
