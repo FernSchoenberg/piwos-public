@@ -37,33 +37,39 @@ class CompatibilityTests(unittest.TestCase):
         state, result = MODULE.evaluate(report, original, apply=True)
         self.assertEqual(state, "updated")
         self.assertIn("| Raspberry Pi 4 Model B (2 GB) | 2 GB | Likely | ✅ |", result)
-        self.assertIn("| Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely; Very likely compatible — same model tested with lower RAM capacity |  |", result)
+        self.assertIn("| Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely; Very likely compatible - same model tested with lower RAM capacity |  |", result)
         self.assertIn("| Raspberry Pi 4 Model B (1 GB) | 1 GB | Likely |  |", result)
         self.assertIn("| Raspberry Pi 4 Model B (4 GB) | 4 GB | Likely | ✅ |", result)
         self.assertIn("| Raspberry Pi 5 | 1 / 2 / 4 / 8 / 16 GB | Likely |  |", result)
         self.assertEqual(MODULE.higher_ram_estimates(result), result)
+        for dash in ("—", "–"):
+            old = result.replace("compatible - same model", f"compatible {dash} same model")
+            self.assertEqual(MODULE.higher_ram_estimates(old), result)
         self.assertEqual(MODULE.evaluate(report, original, apply=False), ("eligible", original))
         self.assertEqual(MODULE.evaluate(issue("Raspberry Pi 4 Model B (2 GB)", "2 GB", "Failed to run"), original, apply=True), ("manual-review", original))
 
     def test_grouped_options_and_repeated_tests(self):
         original = fixture(["| Raspberry Pi 5 | 1 / 2 / 4 / 8 / 16 GB | Likely |  |"])
         _, first = MODULE.evaluate(issue("Raspberry Pi 5", "4 GB"), original, apply=True)
-        self.assertIn("Higher-RAM options — very likely compatible; same model tested with lower RAM capacity", first)
+        self.assertIn("Higher-RAM options - very likely compatible; same model tested with lower RAM capacity", first)
         _, second = MODULE.evaluate(issue("Raspberry Pi 5", "8 GB", number=43), first, apply=True)
-        self.assertIn("Higher-RAM options — very likely compatible; same model tested with lower RAM capacity", second)
+        self.assertIn("Higher-RAM options - very likely compatible; same model tested with lower RAM capacity", second)
         self.assertNotIn("same model tested with 4 GB", second)
         self.assertIn("✅ 4 GB [#42]", second)
         self.assertIn("8 GB [#43]", second)
         self.assertEqual(MODULE.higher_ram_estimates(second), second)
-        note = "Higher-RAM options — very likely compatible; same model tested with lower RAM capacity"
+        note = "Higher-RAM options - very likely compatible; same model tested with lower RAM capacity"
         self.assertEqual(second.count(note), 1)
         state, third = MODULE.evaluate(issue("Raspberry Pi 5", "16 GB", number=44), second, apply=True)
         self.assertEqual(state, "updated")
         self.assertNotIn(note, third)
         self.assertEqual(MODULE.higher_ram_estimates(third), third)
         # Legacy capacity-specific notes must also be replaced, not duplicated.
-        legacy = first.replace(note, "Higher-RAM options (8 GB, 16 GB) — very likely compatible; same model tested with 4 GB")
+        legacy = first.replace(note, "Higher-RAM options (8 GB, 16 GB) - very likely compatible; same model tested with 4 GB")
         self.assertEqual(MODULE.higher_ram_estimates(legacy), first)
+        for dash in ("—", "–"):
+            self.assertEqual(MODULE.higher_ram_estimates(first.replace(note, note.replace(" - ", f" {dash} "))), first)
+            self.assertEqual(MODULE.higher_ram_estimates(legacy.replace(" - ", f" {dash} ")), first)
         self.assertEqual(MODULE.higher_ram_estimates(first.replace(note, note + "; " + note)), first)
 
 
@@ -81,7 +87,7 @@ class CompatibilityTests(unittest.TestCase):
         for ram in (1, 2):
             self.assertIn(f"| Raspberry Pi 5 ({ram} GB) | {ram} GB | Likely |  |", updated)
         for ram in (8, 16):
-            self.assertIn(f"| Raspberry Pi 5 ({ram} GB) | {ram} GB | Likely; Very likely compatible — same model tested with lower RAM capacity |  |", updated)
+            self.assertIn(f"| Raspberry Pi 5 ({ram} GB) | {ram} GB | Likely; Very likely compatible - same model tested with lower RAM capacity |  |", updated)
         self.assertEqual(MODULE.evaluate(issue("Raspberry Pi 5", "4 GB"), original, apply=True), (state, updated))
         with self.assertRaises(ValueError):
             MODULE.evaluate(issue("Raspberry Pi 5 (4 GB)", "8 GB"), original, apply=True)
@@ -100,7 +106,7 @@ class CompatibilityTests(unittest.TestCase):
                 checked = next(line for line in updated.splitlines() if line.startswith(f"| {model} ({ram}) |"))
                 self.assertIn("✅", checked)
                 for higher in capacities[1:]:
-                    self.assertIn(f"| {model} ({higher}) | {higher} | Likely; Very likely compatible — same model tested with lower RAM capacity |  |", updated)
+                    self.assertIn(f"| {model} ({higher}) | {higher} | Likely; Very likely compatible - same model tested with lower RAM capacity |  |", updated)
                 self.assertEqual(MODULE.evaluate(issue(model, ram), original, apply=True), (state, updated))
                 self.assertEqual(MODULE.higher_ram_estimates(updated), updated)
                 with self.assertRaises(ValueError):
@@ -127,7 +133,7 @@ class CompatibilityTests(unittest.TestCase):
             "| Raspberry Pi 1 Model B+ | 512 MB | Possibly |  |",
         ])
         _, result = MODULE.evaluate(issue("Raspberry Pi 1 Model B", "256 MB"), original, apply=True)
-        self.assertIn("Higher-RAM options — very likely compatible; same model tested with lower RAM capacity", result)
+        self.assertIn("Higher-RAM options - very likely compatible; same model tested with lower RAM capacity", result)
         self.assertIn("| Raspberry Pi 1 Model B+ | 512 MB | Possibly |  |", result)
 
 

@@ -72,8 +72,8 @@ def higher_ram_estimates(section):
         # Strip generated suffixes (including legacy wording) before recomputing.
         # The capacity list in older grouped notes was optional in later versions.
         base = re.sub(
-            r"; (?:Very likely compatible — same model tested with |"
-            r"Higher-RAM options(?: \([^)]*\))? — very likely compatible; same model tested with ).*$",
+            r"; (?:Very likely compatible [-—–] same model tested with |"
+            r"Higher-RAM options(?: \([^)]*\))? [-—–] very likely compatible; same model tested with ).*$",
             "", original,
         )
         source = evidence.get(family, set())
@@ -83,9 +83,9 @@ def higher_ram_estimates(section):
                              and cap not in tested and cap not in source), key=ram_size)
             if higher:
                 if len(options) == 1:
-                    base += "; Very likely compatible — same model tested with lower RAM capacity"
+                    base += "; Very likely compatible - same model tested with lower RAM capacity"
                 else:
-                    base += "; Higher-RAM options — very likely compatible; same model tested with lower RAM capacity"
+                    base += "; Higher-RAM options - very likely compatible; same model tested with lower RAM capacity"
         if base != original:
             cells[2] = base
             ending = "\n" if lines[index].endswith("\n") else ""
