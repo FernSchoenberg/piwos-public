@@ -111,6 +111,11 @@ class CompatibilityTests(unittest.TestCase):
         section = readme.split(MODULE.START, 1)[1].split(MODULE.END, 1)[0]
         self.assertIn("<summary><strong>Raspberry Pi 5</strong></summary>", section)
         self.assertEqual(section.count("<details>"), section.count("</details>"))
+        self.assertIn("<table>\n<thead>", section)
+        self.assertIn("</tbody>\n</table>", section)
+        self.assertEqual(section.count("<tr><td>\n<details>"), section.count("<details>"))
+        self.assertEqual(section.count("</details>\n</td></tr>"), section.count("</details>"))
+
         self.assertEqual(MODULE.higher_ram_estimates(section), section)
         model = "Raspberry Pi 5 (2 GB)"
         state, revised = MODULE.evaluate(issue(model, "2 GB"), readme, apply=True)

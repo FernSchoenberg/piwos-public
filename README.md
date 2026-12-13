@@ -59,6 +59,10 @@ Higher-RAM variants of the same model are considered very likely compatible when
 variant has passed testing; this is an inference, not a hardware test. The testing column remains
 blank for untested rows. Expand a model below to see its individual RAM capacities, estimated compatibility and hardware test results.
 
+<table>
+<thead><tr><th>Raspberry Pi model — expand to view compatibility</th></tr></thead>
+<tbody>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 1 Model A</strong></summary>
 
@@ -67,7 +71,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 1 Model A | 256 MB | Unlikely; insufficient memory for reliable desktop operation |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 1 Model B</strong></summary>
 
@@ -77,7 +82,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 1 Model B (512 MB) | 512 MB | Possibly; lightweight desktop and limited performance |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 1 Model A+</strong></summary>
 
@@ -87,7 +93,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 1 Model A+ (512 MB) | 512 MB | Possibly; lightweight desktop and limited performance |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 1 Model B+</strong></summary>
 
@@ -96,7 +103,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 1 Model B+ | 512 MB | Possibly; lightweight desktop and limited performance |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 2 Model B</strong></summary>
 
@@ -105,7 +113,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 2 Model B | 1 GB | Likely; radar may be slow |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 3 Model B</strong></summary>
 
@@ -114,7 +123,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 3 Model B | 1 GB | Likely |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 3 Model B+</strong></summary>
 
@@ -123,7 +133,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 3 Model B+ | 1 GB | Likely |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 3 Model A+</strong></summary>
 
@@ -132,7 +143,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 3 Model A+ | 512 MB | Possibly; lightweight desktop and limited performance |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 4 Model B</strong></summary>
 
@@ -145,7 +157,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely; Very likely compatible — same model tested with lower RAM capacity |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 5</strong></summary>
 
@@ -158,7 +171,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 5 (16 GB) | 16 GB | Likely |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Zero</strong></summary>
 
@@ -167,7 +181,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Zero | 512 MB | Possibly; lightweight desktop, limited performance, USB network adapter needed |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Zero W</strong></summary>
 
@@ -176,7 +191,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Zero W | 512 MB | Possibly; lightweight desktop and limited performance |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Zero WH</strong></summary>
 
@@ -185,7 +201,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Zero WH | 512 MB | Possibly; lightweight desktop and limited performance |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Zero 2 W</strong></summary>
 
@@ -194,7 +211,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Zero 2 W | 512 MB | Possibly; lightweight desktop and limited performance |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Zero 2 W with headers</strong></summary>
 
@@ -203,7 +221,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Zero 2 W with headers | 512 MB | Possibly; lightweight desktop and limited performance |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 400</strong></summary>
 
@@ -212,7 +231,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 400 | 4 GB | Likely |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 500</strong></summary>
 
@@ -221,7 +241,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 500 | 8 GB | Likely |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi 500+</strong></summary>
 
@@ -230,7 +251,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi 500+ | 16 GB | Likely |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Compute Module 1</strong></summary>
 
@@ -239,7 +261,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Compute Module 1 | 512 MB | Possibly; lightweight desktop and limited performance |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Compute Module 3 / 3 Lite</strong></summary>
 
@@ -248,7 +271,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Compute Module 3 / 3 Lite | 1 GB | Likely |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Compute Module 3+ / 3+ Lite</strong></summary>
 
@@ -257,7 +281,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Compute Module 3+ / 3+ Lite | 1 GB | Likely |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Compute Module 4 / 4 Lite</strong></summary>
 
@@ -269,7 +294,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Compute Module 4 / 4 Lite (8 GB) | 8 GB | Likely |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Compute Module 4S / 4S Lite</strong></summary>
 
@@ -281,7 +307,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Compute Module 4S / 4S Lite (8 GB) | 8 GB | Likely |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Compute Module 5 / 5 Lite</strong></summary>
 
@@ -293,7 +320,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Compute Module 5 / 5 Lite (16 GB) | 16 GB | Likely |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Pico / Pico H / Pico W / Pico WH</strong></summary>
 
@@ -302,7 +330,8 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Pico / Pico H / Pico W / Pico WH | 264 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
 
 </details>
-
+</td></tr>
+<tr><td>
 <details>
 <summary><strong>Raspberry Pi Pico 2 / Pico 2 W (including header variants)</strong></summary>
 
@@ -311,6 +340,9 @@ blank for untested rows. Expand a model below to see its individual RAM capaciti
 | Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
 
 </details>
+</td></tr>
+</tbody>
+</table>
 
 **Help improve this table:** [Submit a hardware compatibility report](https://github.com/FernSchoenberg/piwos-public/issues/new?template=hardware-compatibility.yml).
 A free GitHub account is required; no Git or Markdown knowledge is needed. Reports of
