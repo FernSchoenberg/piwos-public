@@ -14,8 +14,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           architecture: x64
@@ -41,7 +41,7 @@ jobs:
             Get-Content "$env:APPDATA\PIWOS\piwos.log" -ErrorAction SilentlyContinue
             throw "Bundled executable smoke test failed"
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: PIWOS-Windows-x64-development
           path: dist/PIWOS-Windows-x64.exe
