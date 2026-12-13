@@ -1,4 +1,4 @@
-name: macOS beta builds
+name: Combined desktop release
 
 on:
   push:
@@ -9,8 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: macos-beta-build
+  group: desktop-release-build
   cancel-in-progress: false
+
+env:
+  RELEASE_VERSION: '0.1.5'
+  WINDOWS_SOURCE: 'f37f24e3d0c54095b15f6d10bfcd9604edbdd895'
 
 jobs:
   build:
@@ -48,6 +52,7 @@ jobs:
           python -c 'import eccodes, netCDF4, tkinter; print(eccodes.codes_get_api_version(), netCDF4.__version__, tkinter.TkVersion)'
       - name: Build airport lookup and test setup
         run: |
+          python -c 'import desktop_version, os; assert desktop_version.VERSION == os.environ["RELEASE_VERSION"]'
           python build_airport_lookup.py
           python -m py_compile piwos.py airport_config.py christmas_mode.py desktop_setup.py macos_launcher.py macos_menu.py desktop_update.py desktop_version.py
           python -m unittest test_desktop_setup test_desktop_update
@@ -83,8 +88,54 @@ jobs:
           path: release/PIWOS-macOS-${{ matrix.arch }}.dmg
           if-no-files-found: error
 
+  windows:
+    if: github.ref == 'refs/heads/macos-development'
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.WINDOWS_SOURCE }}
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Install build dependencies
+        run: python -m pip install pyinstaller eccodes==2.50.1 netCDF4 tzdata timezonefinder certifi
+      - name: Confirm matching desktop version
+        shell: bash
+        run: |
+          test "$(git rev-parse HEAD)" = "$WINDOWS_SOURCE"
+          python -c 'import desktop_version, os; assert desktop_version.VERSION == os.environ["RELEASE_VERSION"]'
+      - name: Prepare offline airport lookup
+        run: python build_airport_lookup.py
+      - name: Compile Python sources
+        run: python -m py_compile piwos.py airport_config.py christmas_mode.py windows_setup.py windows_launcher.py desktop_update.py desktop_version.py
+      - name: Test setup validation and airport lookup
+        run: python -m unittest test_windows_setup test_desktop_update
+      - name: Package standalone executable
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name PIWOS-Windows-x64 --collect-all eccodes --collect-all gribapi --collect-all netCDF4 --collect-all tzdata --collect-all certifi --hidden-import airport_observation --hidden-import christmas_mode --add-data "airport_config.py;." --add-data "airport_observation.py;." --add-data "christmas_mode.py;." --add-data "airport_lookup.csv;." --add-data "logo.png;." --add-data "assets;assets" windows_launcher.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify bundled native libraries, lookup and Tk
+        shell: pwsh
+        run: |
+          $marker = Join-Path $env:RUNNER_TEMP "piwos-smoke.txt"
+          $proc = Start-Process -FilePath ".\dist\PIWOS-Windows-x64.exe" -ArgumentList @("--self-check", ('"' + $marker + '"')) -Wait -PassThru
+          if ($proc.ExitCode -ne 0 -or !(Test-Path $marker) -or (Get-Content $marker -Raw).Trim() -ne "OK") {
+            Get-Content "$env:APPDATA\PIWOS\piwos.log" -ErrorAction SilentlyContinue
+            throw "Bundled executable smoke test failed"
+          }
+      - uses: actions/upload-artifact@v6
+        with:
+          name: PIWOS-Windows-x64-development
+          path: dist/PIWOS-Windows-x64.exe
+          if-no-files-found: error
+
   publish:
-    needs: build
+    needs: [build, windows]
     if: github.ref == 'refs/heads/macos-development'
     runs-on: ubuntu-latest
     permissions:
@@ -92,34 +143,46 @@ jobs:
     steps:
       - uses: actions/download-artifact@v5
         with:
-          pattern: PIWOS-macOS-*
+          pattern: PIWOS-*
           merge-multiple: true
           path: release
-      - name: Publish verified native DMGs together
+      - name: Publish all verified desktop builds together
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           cd release
+          test -s PIWOS-Windows-x64.exe
           test -s PIWOS-macOS-arm64.dmg
           test -s PIWOS-macOS-x86_64.dmg
-          sha256sum PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg > SHA256SUMS.txt
-          tag=macos-v0.1.4-beta
+          sha256sum PIWOS-Windows-x64.exe PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg > SHA256SUMS.txt
+          tag="desktop-v${RELEASE_VERSION}-beta"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite."
             exit 0
           fi
-          cat > notes.md <<'NOTES'
-          macOS beta 0.1.4 of PIWOS, targeting macOS 15 (Sequoia) and newer. Places the safety notice before the free-software message, with the dedication at the bottom of the welcome screen. Includes the Credits menu. Includes an in-app updater with checksum verification and restart installation. Manually install this version once to enable future updates; install in a writable Applications folder. Full update installation testing remains outstanding.
+          cat > notes.md <<NOTES
+          PIWOS desktop beta ${RELEASE_VERSION}. Windows and both Mac builds are now available together in one release.
 
-          - Apple Silicon (M-series): PIWOS-macOS-arm64.dmg
-          - Intel: PIWOS-macOS-x86_64.dmg
+          Choose the file for your computer:
 
-          Open the matching disk image and drag PIWOS into Applications. The first-launch wizard includes airport lookup, a time-zone dropdown, and optional map and aircraft settings. No separate Python installation is required.
+          | System | Download |
+          | --- | --- |
+          | Windows (64-bit Intel/AMD) | PIWOS-Windows-x64.exe |
+          | macOS 15+ (Apple Silicon / M-series) | PIWOS-macOS-arm64.dmg |
+          | macOS 15+ (Intel) | PIWOS-macOS-x86_64.dmg |
 
-          Both builds passed automated native dependency, Tk, menu color and callback, airport lookup and application import checks. Full manual GUI, live feed and restart testing remains outstanding. The apps are ad-hoc signed, not Developer ID signed or notarized. macOS may block or warn about launching them.
+          Windows: run the EXE. macOS: open the DMG and drag PIWOS to Applications. No separate Python installation is required.
 
-          For informational use only; not for operational flight decisions or satisfying aviation weather requirements. Windows and Raspberry Pi releases remain unchanged.
+          Install this combined release manually if upgrading from an older platform-specific release. Future combined releases can be discovered by the in-app updater. Existing settings are stored separately from the application.
+
+          All three builds passed automated package and dependency checks before publication. Full manual GUI, live-feed and update/restart testing remains outstanding. Windows is unsigned; macOS is ad-hoc signed and not notarized. Your operating system may display a security warning.
+
+          For informational use only; not for operational flight decisions or satisfying aviation weather requirements. The Raspberry Pi main branch is unchanged.
+
+          Source snapshots: Windows ${WINDOWS_SOURCE}; macOS ${GITHUB_SHA}.
           NOTES
-          gh release create "$tag" PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS for macOS — Beta 0.1.4" --notes-file notes.md --latest=true
+          gh release create "$tag" PIWOS-Windows-x64.exe PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS — Beta ${RELEASE_VERSION}" --notes-file notes.md --draft
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets,isDraft | jq -e '.isDraft and (([.assets[].name] | sort) == (["PIWOS-Windows-x64.exe","PIWOS-macOS-arm64.dmg","PIWOS-macOS-x86_64.dmg","SHA256SUMS.txt"] | sort))'
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest=true

@@ -27,3 +27,7 @@ The workflow verifies native architectures and bundled decoders, Tk, lookup,
 application imports and DMG integrity before publishing a beta. Full manual
 testing on both Mac architectures remains necessary. Not for operational
 flight decisions or satisfying aviation weather requirements.
+
+Desktop release downloads are published together with Windows in one GitHub release.
+The three platform builds share a version number. Previous platform-specific betas
+are retained as historical releases; install the first combined release manually.
