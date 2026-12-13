@@ -82,7 +82,7 @@ actually tested. Each RAM capacity is listed separately.
 | Raspberry Pi 4 Model B (2 GB) | 2 GB | Likely |  |
 | Raspberry Pi 4 Model B (3 GB) | 3 GB | Likely |  |
 | Raspberry Pi 4 Model B (4 GB) | 4 GB | Likely | ✅ |
-| Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely; Very likely compatible — same model tested with lower RAM capacity |  |
+| Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely; Very likely compatible - same model tested with lower RAM capacity |  |
 | Raspberry Pi 5 (1 GB) | 1 GB | Likely |  |
 | Raspberry Pi 5 (2 GB) | 2 GB | Likely |  |
 | Raspberry Pi 5 (4 GB) | 4 GB | Likely |  |
