@@ -50,6 +50,10 @@ def main():
         sys.stderr = sys.stdout
     elif sys.stderr is None:
         sys.stderr = sys.stdout
+    if len(sys.argv) == 3 and sys.argv[1] == "--apply-desktop-update":
+        from desktop_update import apply_update
+        apply_update(sys.argv[2])
+        return
     if len(sys.argv) == 3 and sys.argv[1] == "--self-check":
         self_check(sys.argv[2])
         return

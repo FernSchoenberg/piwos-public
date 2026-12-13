@@ -49,8 +49,8 @@ jobs:
       - name: Build airport lookup and test setup
         run: |
           python build_airport_lookup.py
-          python -m py_compile piwos.py airport_config.py christmas_mode.py desktop_setup.py macos_launcher.py macos_menu.py
-          python -m unittest test_desktop_setup
+          python -m py_compile piwos.py airport_config.py christmas_mode.py desktop_setup.py macos_launcher.py macos_menu.py desktop_update.py desktop_version.py
+          python -m unittest test_desktop_setup test_desktop_update
       - name: Package native macOS application
         shell: bash
         run: |
@@ -105,13 +105,13 @@ jobs:
           test -s PIWOS-macOS-arm64.dmg
           test -s PIWOS-macOS-x86_64.dmg
           sha256sum PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg > SHA256SUMS.txt
-          tag=macos-v0.1.1-beta
+          tag=macos-v0.1.2-beta
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite."
             exit 0
           fi
           cat > notes.md <<'NOTES'
-          macOS beta 0.1.1 of PIWOS, targeting macOS 15 (Sequoia) and newer. Fixes the pale/white menu backgrounds with unreadable text on macOS by using palette-painted controls in dark and light themes.
+          macOS beta 0.1.2 of PIWOS, targeting macOS 15 (Sequoia) and newer. Adds an in-app updater with checksum verification and restart installation. Manually install this version once to enable future updates; install in a writable Applications folder. Full update installation testing remains outstanding.
 
           - Apple Silicon (M-series): PIWOS-macOS-arm64.dmg
           - Intel: PIWOS-macOS-x86_64.dmg
@@ -122,4 +122,4 @@ jobs:
 
           For informational use only; not for operational flight decisions or satisfying aviation weather requirements. Windows and Raspberry Pi releases remain unchanged.
           NOTES
-          gh release create "$tag" PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS for macOS — Beta 0.1.1" --notes-file notes.md --prerelease --latest=false
+          gh release create "$tag" PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS for macOS — Beta 0.1.2" --notes-file notes.md --latest=true

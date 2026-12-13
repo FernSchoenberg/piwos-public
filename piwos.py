@@ -4291,7 +4291,7 @@ def menu_entries(theme, page="main", refreshing=False):
         ("Switch to light mode" if theme["dark"] else "Switch to dark mode", "theme"),
         ("Rounding: " + ("ON" if theme["rounded"] else "OFF"), "rounding"),
         ("Refresh requested" if refreshing else "Refresh weather / aircraft", "refresh"),
-        *([("Check for releases", "desktop_releases"), ("Edit Configuration", "edit_configuration")]
+        *([(theme.get("desktop_update_label", "Update PIWOS"), "desktop_update"), ("Edit Configuration", "edit_configuration")]
           if sys.platform in ("win32", "darwin") else [(git_update_menu_label(theme), "repo_sync")]),
         ("ATIS relay text: " + ("ON" if theme.get("relay_transcript",False) else "OFF"), "relay_transcript"),
         ("Mini Map: " + ("ON" if theme["mini"] else "OFF"), "mini"),
@@ -5014,11 +5014,11 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
 
     def menu_action(action):
         nonlocal cycle_start,git_error_until
-        if action == "desktop_releases":
-            import webbrowser
-            webbrowser.open("https://github.com/FernSchoenberg/piwos-public/releases")
+        if action == "desktop_update":
             close_menu()
             redraw()
+            if desktop_updater is not None:
+                desktop_updater.manual_check()
             return
         if action == "edit_configuration":
             from tkinter import messagebox
@@ -5160,6 +5160,10 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
 
     def tick():
         # All UI updates happen on the Tk main thread.
+        if desktop_updater is not None:
+            desktop_updater.tick()
+            if desktop_updater.closed:
+                return
         if not demo and time.monotonic()>=git_error_until:
             theme["git_status"] = git_update_status(update_dir)
             theme["git_checked"] = git_check_stamp(update_dir)
@@ -5267,6 +5271,14 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
     cursor_folder, plane_cursor = load_plane_cursor(root, tk)
     install_cursor_idle(root, canvas, menu_button, map_canvas, menu_panel, dim_slider, *menu_buttons,
                         custom_cursor=plane_cursor)
+    desktop_updater = None
+    if not demo and sys.platform in ("win32", "darwin") and getattr(sys, "frozen", False):
+        from desktop_update import UpdateController
+        def update_label(label):
+            theme["desktop_update_label"] = label
+            redraw()
+        desktop_updater = UpdateController(root, update_label, close)
+        desktop_updater.next_check = time.monotonic() + 2
     root.after(1,clock_tick)
     root.after(100, tick)
     if fullscreen:
