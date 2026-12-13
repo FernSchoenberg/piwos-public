@@ -58,7 +58,7 @@ The table below gives an idea of which Raspberry Pi models should be able to run
 These estimates are based on hardware specs rather than benchmarks, and assume a compatible
 version of Raspberry Pi OS, Python/Tkinter, a display and internet access.
 
-**Tested on hardware:** ✅ means PIWOS has been successfully run on that specific hardware in a test environment.
+**Tested on hardware:** Yes means PIWOS has been successfully run on that specific hardware in a test environment.
 If the column is blank, it just means that hardware hasn't been tested yet, not that it won't work.
 A successful test also doesn't mean every feature has been tested.
 
@@ -81,7 +81,7 @@ actually tested. Each RAM capacity is listed separately.
 | Raspberry Pi 4 Model B (1 GB) | 1 GB | Likely |  |
 | Raspberry Pi 4 Model B (2 GB) | 2 GB | Likely |  |
 | Raspberry Pi 4 Model B (3 GB) | 3 GB | Likely |  |
-| Raspberry Pi 4 Model B (4 GB) | 4 GB | Likely | ✅ |
+| Raspberry Pi 4 Model B (4 GB) | 4 GB | Likely | Yes |
 | Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely; Very likely compatible - same model tested with lower RAM capacity |  |
 | Raspberry Pi 5 (1 GB) | 1 GB | Likely |  |
 | Raspberry Pi 5 (2 GB) | 2 GB | Likely |  |
@@ -111,8 +111,8 @@ actually tested. Each RAM capacity is listed separately.
 | Raspberry Pi Compute Module 5 / 5 Lite (4 GB) | 4 GB | Likely |  |
 | Raspberry Pi Compute Module 5 / 5 Lite (8 GB) | 8 GB | Likely |  |
 | Raspberry Pi Compute Module 5 / 5 Lite (16 GB) | 16 GB | Likely |  |
-| Raspberry Pi Pico / Pico H / Pico W / Pico WH | 264 KB SRAM | ❌ - microcontroller, cannot run the required Linux desktop application |  |
-| Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | ❌ - microcontroller, cannot run the required Linux desktop application |  |
+| Raspberry Pi Pico / Pico H / Pico W / Pico WH | 264 KB SRAM | Not supported - microcontroller, cannot run the required Linux desktop application |  |
+| Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | Not supported - microcontroller, cannot run the required Linux desktop application |  |
 
 **Help improve this table:** [Submit a hardware compatibility report](https://github.com/FernSchoenberg/piwos-public/issues/new?template=hardware-compatibility.yml).
 If you've tried PIWOS on a Raspberry Pi, you can use the form to report how it ran, even if
@@ -215,11 +215,11 @@ The table below explains what each field does and which ones you need to change.
 | Field | Input status | Value / default |
 | --- | --- | --- |
 | `icao` | **REQUIRED INPUT** | **Replace `KZZZ`.** Actual ICAO code (four characters), or the airport's three/four-character local identifier when it has no ICAO code. The official METAR service requires a reporting station ID. |
-| `latitude` | **REQUIRED INPUT** | **Replace `40.0`.** Airport latitude in decimal degrees, −90 to 90. North positive, south negative; use the airport coordinates, not the Raspberry Pi's location. |
-| `longitude` | **REQUIRED INPUT** | **Replace `-75.0`.** Airport longitude in decimal degrees, −180 to 180. East positive, west negative. |
+| `latitude` | **REQUIRED INPUT** | **Replace `40.0`.** Airport latitude in decimal degrees, -90 to 90. North positive, south negative; use the airport coordinates, not the Raspberry Pi's location. |
+| `longitude` | **REQUIRED INPUT** | **Replace `-75.0`.** Airport longitude in decimal degrees, -180 to 180. East positive, west negative. |
 | `name` | **OPTIONAL INPUT** (recommended) | Replace `Your Airport` with the human-readable airport name. Omit for the identifier as the display name. |
 | `timezone` | **OPTIONAL INPUT** (recommended) | Replace `America/New_York` with the airport's IANA timezone, e.g. `America/Chicago`, `Europe/London`, `Australia/Sydney`. Drives local offset, daylight events and dimming. Defaults to `UTC` if omitted. |
-| `elevation_m` | **OPTIONAL INPUT** | Numeric field elevation in metres MSL (feet × 0.3048, range −500 to 9000 m). Default `null` lets Open-Meteo use its own elevation estimate. |
+| `elevation_m` | **OPTIONAL INPUT** | Numeric field elevation in metres MSL (feet * 0.3048, range -500 to 9000 m). Default `null` lets Open-Meteo use its own elevation estimate. |
 | `awos_url` | **OPTIONAL INPUT** | Direct airport-operated HTTP(S) URL returning a timestamped raw METAR/SPECI or JSON containing one. Default `""` uses automatic METAR lookup. Do not embed credentials. |
 | `observation_max_age_minutes` | **OPTIONAL INPUT** | Maximum age of an online observation in minutes. Integer 15-120; default `75` accommodates hourly METARs. |
 | `nearby_max_distance_nm` | **OPTIONAL INPUT** | Maximum nearby METAR fallback radius in nautical miles. Number 0-200; default `50`; `0` disables fallback. |
@@ -284,7 +284,7 @@ and weather readings even if model data disagrees. If a nonessential reading is 
 leaves it unavailable rather than silently mixing in a model estimate. The source and age are
 shown on the display or by using `--once`. Cloud-cover percentages based on METAR cloud amounts
 are approximate, not measured total cloud cover. If the report indicates clear skies or a
-non-ceiling sky, the display says “No ceiling reported” rather than assuming a specific AWOS sensor height.
+non-ceiling sky, the display says "No ceiling reported" rather than assuming a specific AWOS sensor height.
 
 If PIWOS switches to a nearby airport's METAR, it'll show that airport's identifier, distance
 and observation time. The weather readings, flight category, background color and weather icon
@@ -385,7 +385,7 @@ Keep in mind that a broadcast identifier isn't necessarily a commercial flight n
 If the registration is unavailable, PIWOS uses the aircraft's hex ID. UNK means the type
 is unavailable.
 
-You can change the altitude limit in Menu → Local traffic altitude. It defaults to 15,000 ft
+You can change the altitude limit in Menu -> Local traffic altitude. It defaults to 15,000 ft
 and can be adjusted between 1,000 and 65,000 ft in 1,000 or 5,000 ft increments, or reset to
 the default. PIWOS saves this setting and applies changes immediately without extra API requests.
 
@@ -502,7 +502,7 @@ chmod +x ~/Desktop/piwos-public.desktop
 
 Your desktop environment may ask you to mark the shortcut as trusted the first time you
 use it. If you want to turn off autostart, just delete the desktop file from the autostart folder.
-Trying to launch the full GUI from plain SSH may give you a “no display name” error. Launch it
+Trying to launch the full GUI from plain SSH may give you a "no display name" error. Launch it
 in the Pi's logged-in graphical session instead. You can still use `--once` and `--test` over
 SSH to check things without opening the display.
 
@@ -595,7 +595,7 @@ You can still get a current station METAR without those regional weather librari
 
 
 The static analysis badge shows the Pylint score for PIWOS's production Python code
-(A ≥ 9, B ≥ 8, C ≥ 7, D ≥ 6, F below 6, out of 10). Tests and optional decoder imports are
+(A >= 9, B >= 8, C >= 7, D >= 6, F below 6, out of 10). Tests and optional decoder imports are
 excluded. The score is an indicator of code quality, not aviation safety or weather accuracy.
 
 ## 9. Data sources / credits
