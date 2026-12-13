@@ -25,7 +25,8 @@ Online airport observations preferred; model estimates are labeled. Not an appro
 import argparse
 import base64
 import email.utils
-if __import__("sys").platform == "win32":
+import sys
+if sys.platform == "win32":
     import msvcrt
 else:
     import fcntl
@@ -38,7 +39,6 @@ import math
 import os
 import re
 import subprocess
-import sys
 import socket
 import struct
 import zlib

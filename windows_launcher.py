@@ -25,6 +25,14 @@ def self_check(path):
     root = tkinter.Tk()
     root.withdraw()
     root.destroy()
+    import tempfile
+    with tempfile.TemporaryDirectory() as directory:
+        config = Path(directory) / "airport.json"
+        config.write_text(json.dumps(dict(icao="KJFK", latitude=40.64, longitude=-73.78,
+                                         timezone="America/New_York")), encoding="utf-8")
+        os.environ["PIWOS_CONFIG"] = str(config)
+        import piwos
+        assert piwos.AIRPORT_ID == "KJFK"
     Path(path).write_text("OK", encoding="utf-8")
 
 

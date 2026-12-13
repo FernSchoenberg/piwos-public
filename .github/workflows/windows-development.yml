@@ -25,6 +25,8 @@ jobs:
         run: python build_airport_lookup.py
       - name: Compile Python sources
         run: python -m py_compile piwos.py airport_config.py christmas_mode.py windows_setup.py windows_launcher.py
+      - name: Test setup validation and airport lookup
+        run: python -m unittest test_windows_setup
       - name: Package standalone executable
         shell: pwsh
         run: |

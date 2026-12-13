@@ -40,6 +40,8 @@ def read_json(path):
 
 def lookup_airport(code, path=DB):
     code = code.strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{3,4}", code):
+        raise ValueError("Enter a 3–4 character airport identifier.")
     matches = []
     with Path(path).open(encoding="utf-8", newline="") as stream:
         for row in csv.DictReader(stream):
@@ -76,6 +78,10 @@ def make_config(values):
 def run_setup(parent=None, editing=False, dark=True, fullscreen=False):
     raw = read_json(DEFAULT_CONFIG)
     prefs = read_json(PREFS)
+    if not isinstance(raw, dict):
+        raw = {}
+    if not isinstance(prefs, dict):
+        prefs = {}
     values = dict(icao=raw.get("icao", ""), name=raw.get("name", ""),
                   latitude=raw.get("latitude", ""), longitude=raw.get("longitude", ""),
                   timezone=raw.get("timezone", "UTC"), elevation_m=raw.get("elevation_m") or "",
@@ -122,7 +128,7 @@ def run_setup(parent=None, editing=False, dark=True, fullscreen=False):
     window = canvas.create_window((0, 0), window=body, anchor="nw")
     canvas.bind("<Configure>", lambda event: canvas.itemconfigure(window, width=event.width))
     body.bind("<Configure>", lambda event: canvas.configure(scrollregion=canvas.bbox("all")))
-    canvas.bind_all("<MouseWheel>", lambda event: canvas.yview_scroll(-int(event.delta / 120), "units"))
+    root.bind("<MouseWheel>", lambda event: canvas.yview_scroll(-int(event.delta / 120), "units"))
     zones = sorted(available_timezones() | {"UTC"})
     watch_text = None
     watch_dirty = False
@@ -201,6 +207,8 @@ def run_setup(parent=None, editing=False, dark=True, fullscreen=False):
 
     def collect():
         nonlocal watch_text, watch_dirty
+        if state["step"] == 1 and airport_entry is not None and airport_entry.winfo_exists():
+            variables["icao"].set(airport_entry.get().strip().upper() if airport_entry.cget("fg") != MUTED else "")
         if watch_text is not None and watch_text.winfo_exists():
             contents = watch_text.get("1.0", "end-1c")
             watch_dirty = watch_dirty or contents != aircraft
@@ -276,18 +284,30 @@ def run_setup(parent=None, editing=False, dark=True, fullscreen=False):
             heading("Airport identifier *", "Three or four character airport identifier, such as KJFK.")
             row = tk.Frame(body, bg=BG)
             row.pack(fill="x")
-            ident = tk.Entry(row, textvariable=variables["icao"], bg=PANEL, fg=FG, insertbackground=FG,
+            ident = tk.Entry(row, bg=PANEL, fg=FG, insertbackground=FG,
                              relief="flat", font=("Segoe UI", 12))
             ident.pack(side="left", fill="x", expand=True, ipady=7)
-            if not variables["icao"].get():
+            if variables["icao"].get():
+                ident.insert(0, variables["icao"].get())
+            else:
                 ident.insert(0, "KJFK")
                 ident.configure(fg=MUTED)
-                def clear_hint(event):
-                    if ident.cget("fg") == MUTED:
-                        ident.delete(0, "end")
-                        ident.configure(fg=FG)
-                ident.bind("<FocusIn>", clear_hint)
+            def clear_hint(event):
+                if ident.cget("fg") == MUTED:
+                    ident.delete(0, "end")
+                    ident.configure(fg=FG)
+            def store_ident(event=None):
+                variables["icao"].set(ident.get().strip().upper() if ident.cget("fg") != MUTED else "")
+            def restore_hint(event):
+                store_ident()
+                if not ident.get():
+                    ident.insert(0, "KJFK")
+                    ident.configure(fg=MUTED)
+            ident.bind("<FocusIn>", clear_hint)
+            ident.bind("<FocusOut>", restore_hint)
+            ident.bind("<KeyRelease>", store_ident)
             def lookup():
+                store_ident()
                 if ident.cget("fg") == MUTED:
                     messagebox.showinfo("Airport lookup", "Enter your airport identifier first.", parent=root)
                     return
