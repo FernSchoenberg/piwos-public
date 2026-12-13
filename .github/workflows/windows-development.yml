@@ -1,4 +1,4 @@
-name: Windows development build
+name: Windows development build (artifact only)
 
 on:
   push:
@@ -47,26 +47,3 @@ jobs:
           path: dist/PIWOS-Windows-x64.exe
           if-no-files-found: error
 
-  publish:
-    needs: build
-    if: github.ref == 'refs/heads/windows-development'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v5
-        with:
-          name: PIWOS-Windows-x64-development
-          path: release
-      - name: Publish verified Windows updater beta
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd release
-          test -s PIWOS-Windows-x64.exe
-          sha256sum PIWOS-Windows-x64.exe > SHA256SUMS.txt
-          tag=windows-v0.1.3-beta
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$tag" PIWOS-Windows-x64.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS for Windows — Beta 0.1.3" --notes "Places the safety notice before the free-software message, with the dedication at the bottom of the welcome screen. Includes the Credits menu. Includes in-app update checking, checksum verification and restart installation. Manually install this version once to enable future updates. Unsigned beta; full update installation testing remains outstanding. For informational use only; not for operational flight decisions or satisfying aviation weather requirements." --latest=false

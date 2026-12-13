@@ -1,6 +1,8 @@
 # Windows development preview
 
-This branch is isolated from main. It is not a published Windows release.
+This branch is isolated from main. Windows development builds produce test artifacts.
+Published desktop releases are built together with both macOS architectures by the
+macOS branch's desktop release workflow. See GitHub Releases for the combined downloads.
 
 The Windows Actions workflow builds a standalone x64 executable, bundles NOAA regional
 weather decoders, and checks that the executable can load them. Download a successful

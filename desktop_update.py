@@ -42,7 +42,7 @@ def select_release(releases, family, filename, installed):
     candidates = []
     for release in releases:
         tag = release.get("tag_name", "")
-        match = re.fullmatch(re.escape(family) + r"-v(\d+\.\d+\.\d+)(?:-beta)?", tag)
+        match = re.fullmatch(r"(?:desktop|" + re.escape(family) + r")-v(\d+\.\d+\.\d+)(?:-beta)?", tag)
         if release.get("draft") or not match:
             continue
         version = match[1]
@@ -54,7 +54,7 @@ def select_release(releases, family, filename, installed):
         # Never follow an asset URL supplied by untrusted release notes.
         candidates.append(dict(version=version, tag=tag, asset=filename,
                                notes=str(release.get("body") or ""), size=assets[filename].get("size")))
-    return max(candidates, key=lambda c: version_tuple(c["version"]), default=None)
+    return max(candidates, key=lambda c: (version_tuple(c["version"]), c["tag"].startswith("desktop-")), default=None)
 
 
 def request(url, limit):
@@ -88,7 +88,7 @@ def checksum_for(text, filename):
 
 def download_verified(release, directory):
     family, name = platform_asset()
-    if release["asset"] != name or not re.fullmatch(re.escape(family)+r"-v\d+\.\d+\.\d+(?:-beta)?", release["tag"]):
+    if release["asset"] != name or not re.fullmatch(r"(?:desktop|" + re.escape(family) + r")-v\d+\.\d+\.\d+(?:-beta)?", release["tag"]):
         raise ValueError("Unexpected release asset.")
     prefix = DOWNLOAD + release["tag"] + "/"
     expected = checksum_for(request(prefix+"SHA256SUMS.txt", 65536).decode("utf-8"), name)
