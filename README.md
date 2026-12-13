@@ -7,7 +7,7 @@
 <a href="https://fernschoenberg.github.io/" target="_blank" rel="noopener noreferrer"><img alt="PiWOS Demo" src="https://img.shields.io/badge/PiWOS_Demo-216E45?style=for-the-badge"></a>
 
 > [!WARNING]
-> **Aviation Safety Disclaimer — Not for Operational Use**
+> **Aviation Safety Disclaimer - Not for Operational Use**
 >
 > PIWOS is intended for informational and educational purposes only. No guarantee is made regarding the accuracy, completeness, or timeliness of its data. **Do not use PIWOS for flight go/no-go decisions, navigation, or other operational decisions.**
 >
