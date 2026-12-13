@@ -142,6 +142,8 @@ sunrise and sunset information, lightning, precipitation radar and nearby aircra
 The public version can be set up for **your own airport**, and you can add a watchlist if there
 are specific aircraft you want to track.
 
+**SETUP ONLY APPLIES WHEN USING GIT. NOT DOWNLOADABLE RELEASE**
+
 **Setup legend (used throughout this guide)**
 
 - **REQUIRED INPUT** — Something you need to set up for PIWOS to run.
