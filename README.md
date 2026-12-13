@@ -32,12 +32,12 @@ what to expect from the public version, though it hasn't been benchmarked separa
 | Operating condition | PIWOS RAM usage (RSS) |
 | --- | ---: |
 | Fresh startup | ~151 MiB |
-| Normal weather display | ~147–152 MiB |
+| Normal weather display | ~147-152 MiB |
 | Tracking one aircraft, without precipitation radar | ~156 MiB |
 | Extended runtime, before restart | ~246 MiB |
 | Precipitation radar active after several display cycles | ~298 MiB |
 
-- **CPU:** During normal operation after startup, PIWOS averaged around 4–6% of one CPU core.
+- **CPU:** During normal operation after startup, PIWOS averaged around 4-6% of one CPU core.
   A later reading with precipitation radar active showed an average of about 13% of one core
   since startup. These are process averages, not instantaneous or peak readings. Startup and
   radar processing can briefly use more CPU.
@@ -111,8 +111,8 @@ actually tested. Each RAM capacity is listed separately.
 | Raspberry Pi Compute Module 5 / 5 Lite (4 GB) | 4 GB | Likely |  |
 | Raspberry Pi Compute Module 5 / 5 Lite (8 GB) | 8 GB | Likely |  |
 | Raspberry Pi Compute Module 5 / 5 Lite (16 GB) | 16 GB | Likely |  |
-| Raspberry Pi Pico / Pico H / Pico W / Pico WH | 264 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
-| Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
+| Raspberry Pi Pico / Pico H / Pico W / Pico WH | 264 KB SRAM | ❌ - microcontroller, cannot run the required Linux desktop application |  |
+| Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | ❌ - microcontroller, cannot run the required Linux desktop application |  |
 
 **Help improve this table:** [Submit a hardware compatibility report](https://github.com/FernSchoenberg/piwos-public/issues/new?template=hardware-compatibility.yml).
 If you've tried PIWOS on a Raspberry Pi, you can use the form to report how it ran, even if
@@ -147,8 +147,8 @@ are specific aircraft you want to track.
 
 **Setup legend (used throughout this guide)**
 
-- **REQUIRED INPUT** — Something you need to set up for PIWOS to run.
-- **OPTIONAL INPUT** — Either an extra feature or information PIWOS can get or default to on its own.
+- **REQUIRED INPUT** - Something you need to set up for PIWOS to run.
+- **OPTIONAL INPUT** - Either an extra feature or information PIWOS can get or default to on its own.
   Some optional features do require additional information if you choose to use them.
 
 The only three fields you have to fill out in the airport JSON are `icao`, `latitude`, and `longitude`.
@@ -221,8 +221,8 @@ The table below explains what each field does and which ones you need to change.
 | `timezone` | **OPTIONAL INPUT** (recommended) | Replace `America/New_York` with the airport's IANA timezone, e.g. `America/Chicago`, `Europe/London`, `Australia/Sydney`. Drives local offset, daylight events and dimming. Defaults to `UTC` if omitted. |
 | `elevation_m` | **OPTIONAL INPUT** | Numeric field elevation in metres AMSL (feet × 0.3048, range −500 to 9000 m). Default `null` lets Open-Meteo use its own elevation estimate. |
 | `awos_url` | **OPTIONAL INPUT** | Direct airport-operated HTTP(S) URL returning a timestamped raw METAR/SPECI or JSON containing one. Default `""` uses automatic METAR lookup. Do not embed credentials. |
-| `observation_max_age_minutes` | **OPTIONAL INPUT** | Maximum age of an online observation in minutes. Integer 15–120; default `75` accommodates hourly METARs. |
-| `nearby_max_distance_nm` | **OPTIONAL INPUT** | Maximum nearby METAR fallback radius in nautical miles. Number 0–200; default `50`; `0` disables fallback. |
+| `observation_max_age_minutes` | **OPTIONAL INPUT** | Maximum age of an online observation in minutes. Integer 15-120; default `75` accommodates hourly METARs. |
+| `nearby_max_distance_nm` | **OPTIONAL INPUT** | Maximum nearby METAR fallback radius in nautical miles. Number 0-200; default `50`; `0` disables fallback. |
 | `aircraft_file` | **OPTIONAL INPUT** | Custom local watchlist path. Default `"aircraft.txt"`; leave the file blank for no watched aircraft. Relative paths resolve from the airport JSON directory; absolute paths are also supported. |
 | `overlay_file` | **OPTIONAL INPUT** | Custom local KML path. Default `"overlay.kml"`, relative to the airport JSON directory. An absolute path is supported; a missing file or `null` disables the overlay. |
 | `airport_layout_file` | **OPTIONAL INPUT** | Local airport geometry JSON path, relative to the airport JSON directory or absolute. Default `null` uses a standard airport marker. |
@@ -342,7 +342,7 @@ ADS-B and OpenStreetMap data isn't guaranteed.
 
 ## 4. Aircraft tracking and optional map overlays
 
-**OPTIONAL FEATURE — aircraft watchlist.** If there are specific aircraft you'd like PIWOS
+**OPTIONAL FEATURE - aircraft watchlist.** If there are specific aircraft you'd like PIWOS
 to track, add them to `aircraft.txt`. The file included in the repository is intentionally blank.
 Copy it into your config folder as shown in step 1 and make your changes to **the local copy**.
 **COPY AS IS** if you're using the default watchlist path. If you changed `aircraft_file`
@@ -396,11 +396,11 @@ watchlist don't affect map zoom, trigger screen switching, appear in the roster,
 pins or use destination API requests. Both queries share an ADS-B rate limiter. Fixed overlays
 and watched aircraft take priority if the map gets crowded.
 
-- **OPTIONAL INPUT — KML overlay:** If you want your own practice areas or landmarks shown on the map, save your KML file as
+- **OPTIONAL INPUT - KML overlay:** If you want your own practice areas or landmarks shown on the map, save your KML file as
   `~/.config/piwos-public/overlay.kml`. PIWOS supports standard KML polygon outer boundaries and point placemarks. Use your own
   placemark names and longitude/latitude coordinates. You can keep the default filename or
   set `overlay_file` to a different path. Without a KML file, the map centers on your airport.
-- **OPTIONAL INPUT — airport geometry:** If you'd like the map to show the actual runways, taxiways, aprons and buildings at your
+- **OPTIONAL INPUT - airport geometry:** If you'd like the map to show the actual runways, taxiways, aprons and buildings at your
   airport, create a JSON file such as
   `~/.config/piwos-public/airport_layout.json` and set `"airport_layout_file": "airport_layout.json"`
   in your airport configuration (replace the filename if you choose a different path).
@@ -440,12 +440,12 @@ python3 piwos.py --once
 bash run-weather.sh --fullscreen
 ```
 
-- **OPTIONAL** — `--test`: offline regression suite, tests portable fixtures, no live requests or display.
-- **OPTIONAL** — `--once`: show current weather/source in Terminal; no display required (useful over SSH).
-- **OPTIONAL** — `--demo VFR`: simulated weather, no live feeds. **REQUIRED INPUT for demo:** choose one category argument (`VFR`, `MVFR`, `IFR`, `LIFR`, or `UNKNOWN`).
-- **OPTIONAL** — `--fullscreen`: fullscreen; omit for a resizable window.
-- **OPTIONAL** — `--light`: light theme; default is dark. Use `--dark` to explicitly request dark mode.
-- **OPTIONAL** — run `python3 piwos.py --help` to see command-line options.
+- **OPTIONAL** - `--test`: offline regression suite, tests portable fixtures, no live requests or display.
+- **OPTIONAL** - `--once`: show current weather/source in Terminal; no display required (useful over SSH).
+- **OPTIONAL** - `--demo VFR`: simulated weather, no live feeds. **REQUIRED INPUT for demo:** choose one category argument (`VFR`, `MVFR`, `IFR`, `LIFR`, or `UNKNOWN`).
+- **OPTIONAL** - `--fullscreen`: fullscreen; omit for a resizable window.
+- **OPTIONAL** - `--light`: light theme; default is dark. Use `--dark` to explicitly request dark mode.
+- **OPTIONAL** - run `python3 piwos.py --help` to see command-line options.
 
 Normally, you'll want to use `run-weather.sh` to launch PIWOS, since it also handles automatic
 updates. You can run the Python file directly for testing, but it won't have the Git update wrapper.
@@ -489,7 +489,7 @@ EOF_AUTOSTART
 
 Log out and back in or reboot the Pi to make sure it works. If you installed PIWOS in a
 different directory, adjust the path.
-**OPTIONAL FEATURE — desktop shortcut:** if you'd also like a shortcut on the desktop, or want
+**OPTIONAL FEATURE - desktop shortcut:** if you'd also like a shortcut on the desktop, or want
 one instead of autostart, copy the desktop file to your desktop folder and make it executable.
 **COPY AS IS** for the standard Raspberry Pi Desktop folder; change `~/Desktop` only if
 your desktop uses a different path:
@@ -520,9 +520,9 @@ default display, you don't need to change any of these settings.
 | ATIS relay text | Toggle last cached Relay transcript; automatically hidden when used by main weather. |
 | Mini Map | Preview a small map while remaining on the weather dashboard. |
 | KML place labels | Toggle landmark labels. |
-| Local traffic altitude | **OPTIONAL INPUT:** maximum displayed non-watchlist barometric altitude (1,000–65,000 ft; default 15,000 ft). Saved across restarts; watched aircraft unaffected. |
-| Page switch delay | **OPTIONAL INPUT:** set automatic weather/radar cycle in seconds (1–300, default 15). |
-| Night dimming | **OPTIONAL INPUT:** adjust local start/end times (defaults 10 PM–4 AM), dimming percentage (0–90%, default 25%) and enable/disable. |
+| Local traffic altitude | **OPTIONAL INPUT:** maximum displayed non-watchlist barometric altitude (1,000-65,000 ft; default 15,000 ft). Saved across restarts; watched aircraft unaffected. |
+| Page switch delay | **OPTIONAL INPUT:** set automatic weather/radar cycle in seconds (1-300, default 15). |
+| Night dimming | **OPTIONAL INPUT:** adjust local start/end times (defaults 10 PM-4 AM), dimming percentage (0-90%, default 25%) and enable/disable. |
 | Simple Mode | Enlarged central weather/category; top-right exit button restores main view. |
 | Test flight category | **OPTIONAL INPUT:** select a visual VFR/MVFR/IFR/LIFR/UNKNOWN preview. Auto returns to live. |
 | Test ATIS Relay appearance | Appearance-only preview. |
@@ -566,7 +566,7 @@ these files. It's a good idea to back up the folder locally and keep your API ke
 You can disable Christmas Mode from the menu or delete its saved setting. The holiday
 graphics are in `christmas_mode.py`.
 
-**OPTIONAL — manual update:** if you'd rather update PIWOS yourself, stop it first and
+**OPTIONAL - manual update:** if you'd rather update PIWOS yourself, stop it first and
 copy these commands as-is. If you installed PIWOS somewhere else, change the checkout path.
 You can also remove `--fullscreen` if you want to launch it in a window.
 
