@@ -67,6 +67,6 @@ jobs:
           cd release
           test -s PIWOS-Windows-x64.exe
           sha256sum PIWOS-Windows-x64.exe > SHA256SUMS.txt
-          tag=windows-v0.1.1-beta
+          tag=windows-v0.1.2-beta
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then exit 0; fi
-          gh release create "$tag" PIWOS-Windows-x64.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS for Windows — Beta 0.1.1" --notes "Adds in-app update checking, checksum verification and restart installation. Manually install this version once to enable future updates. Unsigned beta; full update installation testing remains outstanding. For informational use only; not for operational flight decisions or satisfying aviation weather requirements." --latest=false
+          gh release create "$tag" PIWOS-Windows-x64.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS for Windows — Beta 0.1.2" --notes "Adds the Credits menu, dedication on first setup, and a reminder that PiWOS is free. Includes in-app update checking, checksum verification and restart installation. Manually install this version once to enable future updates. Unsigned beta; full update installation testing remains outstanding. For informational use only; not for operational flight decisions or satisfying aviation weather requirements." --latest=false

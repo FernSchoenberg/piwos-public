@@ -33,6 +33,10 @@ def self_check(path):
         os.environ["PIWOS_CONFIG"] = str(config)
         import piwos
         assert piwos.AIRPORT_ID == "KJFK"
+        from windows_setup import CREDITS_TEXT, FREE_MESSAGE
+        assert piwos.CREDITS_TEXT == CREDITS_TEXT == "By Fern\nDedicated to Beck, Rachel,\nand Malcom 1923 - 2023\nBlue Skies and Tailwinds"
+        assert FREE_MESSAGE == "PiWOS is free. if you paid for it, you were scammed"
+        assert ("Credits", "credits") in piwos.menu_entries(dict(dark=True, rounded=True, mini=False, landmark_labels=True, page_seconds=15, dimming={"enabled": False}, test_category="AUTO", test_relay=False, test_lightning=False))
     Path(path).write_text("OK", encoding="utf-8")
 
 

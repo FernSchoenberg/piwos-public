@@ -4241,6 +4241,9 @@ def appearance_preview(cat, body, footer, relay_active, category_test="AUTO", re
     return cat, body, footer, suffix
 
 
+CREDITS_TEXT = "By Fern\nDedicated to Beck, Rachel,\nand Malcom 1923 - 2023\nBlue Skies and Tailwinds"
+
+
 def menu_entries(theme, page="main", refreshing=False):
     """Menu contents are independent of weather and map data."""
     if page == "categories":
@@ -4301,6 +4304,7 @@ def menu_entries(theme, page="main", refreshing=False):
         ("Test ATIS Relay appearance: " + ("ON" if theme["test_relay"] else "OFF"), "relay"),
         ("Test lightning wheel: " + ("ON" if theme["test_lightning"] else "OFF"), "lightning_test"),
         *([CHRISTMAS_MODE.menu_entry(theme.get("christmas",False))] if CHRISTMAS_MODE else []),
+        ("Credits", "credits"),
         ("Quit PIWOS", "quit"),
     ]
 
@@ -5008,6 +5012,12 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
 
     def menu_action(action):
         nonlocal cycle_start,git_error_until
+        if action == "credits":
+            from tkinter import messagebox
+            close_menu()
+            redraw()
+            messagebox.showinfo("PIWOS Credits", CREDITS_TEXT, parent=root)
+            return
         if action == "desktop_update":
             close_menu()
             redraw()
