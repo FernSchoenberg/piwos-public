@@ -1,0 +1,56 @@
+name: Publish Windows beta
+
+on:
+  push:
+    branches: [windows-development]
+    paths: [.github/workflows/publish-windows-beta.yml]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: windows-beta-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/windows-development'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify successful source build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/49049116415" --jq 'select(.conclusion == "success" and .head_branch == "windows-development" and .head_sha == "01f8a54da055cce4f9bc8570836b0a437b29804a") | .id' | grep -x 49049116415
+      - uses: actions/download-artifact@v5
+        with:
+          name: PIWOS-Windows-x64-development
+          run-id: 49049116415
+          github-token: ${{ github.token }}
+          path: release
+      - name: Publish verified executable as pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -s release/PIWOS-Windows-x64.exe
+          cd release
+          sha256sum PIWOS-Windows-x64.exe > SHA256SUMS.txt
+          tag=windows-v0.1.0-beta
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite."
+            exit 0
+          fi
+          cat > notes.md <<'NOTES'
+          First Windows x64 beta of PIWOS. Download PIWOS-Windows-x64.exe and run the setup wizard. No separate Python installation is needed.
+
+          Includes airport lookup, regional weather decoders, optional map files and editable configuration. The automated package and dependency smoke tests passed; full interactive testing remains outstanding.
+
+          The executable is unsigned and Windows may display a SmartScreen warning. SHA256SUMS.txt contains the executable checksum.
+
+          For informational use only; not for operational flight decisions or satisfying aviation weather requirements. Raspberry Pi main branch is unchanged.
+          NOTES
+          gh release create "$tag" PIWOS-Windows-x64.exe SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target 01f8a54da055cce4f9bc8570836b0a437b29804a --title "PIWOS for Windows — Beta" --notes-file notes.md --prerelease --latest=false
