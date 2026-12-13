@@ -49,7 +49,7 @@ jobs:
       - name: Build airport lookup and test setup
         run: |
           python build_airport_lookup.py
-          python -m py_compile piwos.py airport_config.py christmas_mode.py desktop_setup.py macos_launcher.py
+          python -m py_compile piwos.py airport_config.py christmas_mode.py desktop_setup.py macos_launcher.py macos_menu.py
           python -m unittest test_desktop_setup
       - name: Package native macOS application
         shell: bash
@@ -105,21 +105,21 @@ jobs:
           test -s PIWOS-macOS-arm64.dmg
           test -s PIWOS-macOS-x86_64.dmg
           sha256sum PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg > SHA256SUMS.txt
-          tag=macos-v0.1.0-beta
+          tag=macos-v0.1.1-beta
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite."
             exit 0
           fi
           cat > notes.md <<'NOTES'
-          First macOS beta of PIWOS, targeting macOS 15 (Sequoia) and newer.
+          macOS beta 0.1.1 of PIWOS, targeting macOS 15 (Sequoia) and newer. Fixes the pale/white menu backgrounds with unreadable text on macOS by using palette-painted controls in dark and light themes.
 
           - Apple Silicon (M-series): PIWOS-macOS-arm64.dmg
           - Intel: PIWOS-macOS-x86_64.dmg
 
           Open the matching disk image and drag PIWOS into Applications. The first-launch wizard includes airport lookup, a time-zone dropdown, and optional map and aircraft settings. No separate Python installation is required.
 
-          Both builds passed automated native dependency, Tk, airport lookup and application import checks. Full manual GUI, live feed and restart testing remains outstanding. The apps are ad-hoc signed, not Developer ID signed or notarized. macOS may block or warn about launching them.
+          Both builds passed automated native dependency, Tk, menu color and callback, airport lookup and application import checks. Full manual GUI, live feed and restart testing remains outstanding. The apps are ad-hoc signed, not Developer ID signed or notarized. macOS may block or warn about launching them.
 
           For informational use only; not for operational flight decisions or satisfying aviation weather requirements. Windows and Raspberry Pi releases remain unchanged.
           NOTES
-          gh release create "$tag" PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS for macOS — Beta" --notes-file notes.md --prerelease --latest=false
+          gh release create "$tag" PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS for macOS — Beta 0.1.1" --notes-file notes.md --prerelease --latest=false

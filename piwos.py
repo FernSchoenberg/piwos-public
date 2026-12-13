@@ -4392,6 +4392,8 @@ DESKTOP_RESTART_REQUESTED = False
 def launch_gui(demo=None, dark=True, fullscreen=False):
     import tkinter as tk
     import tkinter.font as tkfont
+    from macos_menu import PaletteButton
+    MenuButton = PaletteButton if sys.platform == "darwin" else tk.Button
     root = tk.Tk()
     root.title("PIWOS | "+AIRPORT_ID)
     screen_w, screen_h = root.winfo_screenwidth(), root.winfo_screenheight()
@@ -4429,7 +4431,7 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
     toggle_font = tkfont.Font(family="DejaVu Sans Mono", size=-13, weight="bold")
     condition_font = tkfont.Font(family="DejaVu Sans Mono", size=-22, weight="bold")
     icon_caption_font = tkfont.Font(family="DejaVu Sans Mono", size=-11, weight="bold")
-    menu_button = tk.Button(
+    menu_button = MenuButton(
         root, text="MENU ▾", font=toggle_font, relief="flat", borderwidth=0,
         highlightthickness=1, padx=10, pady=4, cursor="hand2", takefocus=True
     )
@@ -4439,7 +4441,7 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
     simple_body_font = tkfont.Font(family="DejaVu Sans Mono", size=-28)
     simple_preview_font = tkfont.Font(family="DejaVu Sans Mono", size=-12)
     menu_buttons = [
-        tk.Button(menu_panel, font=menu_font, anchor="w", relief="flat",
+        MenuButton(menu_panel, font=menu_font, anchor="w", relief="flat",
                   borderwidth=0, highlightthickness=0, padx=10, pady=0, cursor="hand2")
         for _ in range(len(menu_entries(theme)))
     ]
@@ -4669,6 +4671,8 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
             toggle_font.configure(size=-max(10, min(24, round(min(w, h) / 55))))
             for fs in range(abs(int(toggle_font.cget("size"))), 5, -1):
                 toggle_font.configure(size=-fs)
+                if sys.platform == "darwin":
+                    menu_button.sync_size()
                 if menu_button.winfo_reqwidth() <= w-2*pad:
                     break
             menu_button.place(relx=1, x=-pad, y=pad, anchor="ne")

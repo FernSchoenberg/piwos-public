@@ -24,6 +24,8 @@ def self_check(path):
     ZoneInfo("America/New_York")
     root = tkinter.Tk()
     root.withdraw()
+    from macos_menu import smoke_test
+    smoke_test(root)
     root.destroy()
     import tempfile
     with tempfile.TemporaryDirectory() as directory:
