@@ -283,11 +283,11 @@ def run_setup(parent=None, editing=False, dark=True, fullscreen=False):
         label(STEPS[step], size=19, bold=True).pack(fill="x", pady=(0, 8))
         if step == 0:
             description("Welcome to your always-on aviation weather and aircraft display. Configure your airport first, then personalize optional features.")
+            description("For informational use only. PIWOS is not approved for operational flight decisions or satisfying aviation weather requirements.")
             label(FREE_MESSAGE, bold=True).pack(fill="x", pady=(0, 12))
             dedication = tk.Label(body, text=CREDITS_TEXT, bg=PANEL, fg=FG,
                                   font=(FONT, 12), justify="center", padx=12, pady=16, wraplength=420)
             dedication.pack(fill="x", pady=(4, 12))
-            description("For informational use only. PIWOS is not approved for operational flight decisions or satisfying aviation weather requirements.")
         elif step == 1:
             description("Enter your ICAO or local identifier and look it up, or enter airport details manually.")
             # Use an unbound visual hint, so an untouched placeholder cannot become a live airport.

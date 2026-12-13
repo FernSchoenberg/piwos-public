@@ -105,13 +105,13 @@ jobs:
           test -s PIWOS-macOS-arm64.dmg
           test -s PIWOS-macOS-x86_64.dmg
           sha256sum PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg > SHA256SUMS.txt
-          tag=macos-v0.1.3-beta
+          tag=macos-v0.1.4-beta
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; refusing to overwrite."
             exit 0
           fi
           cat > notes.md <<'NOTES'
-          macOS beta 0.1.3 of PIWOS, targeting macOS 15 (Sequoia) and newer. Adds the Credits menu, dedication on first setup, and a reminder that PiWOS is free. Includes an in-app updater with checksum verification and restart installation. Manually install this version once to enable future updates; install in a writable Applications folder. Full update installation testing remains outstanding.
+          macOS beta 0.1.4 of PIWOS, targeting macOS 15 (Sequoia) and newer. Places the safety notice before the free-software message, with the dedication at the bottom of the welcome screen. Includes the Credits menu. Includes an in-app updater with checksum verification and restart installation. Manually install this version once to enable future updates; install in a writable Applications folder. Full update installation testing remains outstanding.
 
           - Apple Silicon (M-series): PIWOS-macOS-arm64.dmg
           - Intel: PIWOS-macOS-x86_64.dmg
@@ -122,4 +122,4 @@ jobs:
 
           For informational use only; not for operational flight decisions or satisfying aviation weather requirements. Windows and Raspberry Pi releases remain unchanged.
           NOTES
-          gh release create "$tag" PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS for macOS — Beta 0.1.3" --notes-file notes.md --latest=true
+          gh release create "$tag" PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS for macOS — Beta 0.1.4" --notes-file notes.md --latest=true
