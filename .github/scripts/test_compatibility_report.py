@@ -106,6 +106,28 @@ class CompatibilityTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     MODULE.evaluate(issue(f"{model} ({ram})", capacities[-1]), original, apply=True)
 
+    def test_readme_collapsible_model_tables(self):
+        readme = (HERE.parent.parent / "README.md").read_text(encoding="utf-8")
+        section = readme.split(MODULE.START, 1)[1].split(MODULE.END, 1)[0]
+        self.assertIn("<summary><strong>Raspberry Pi 5</strong></summary>", section)
+        self.assertEqual(section.count("<details>"), section.count("</details>"))
+        self.assertEqual(MODULE.higher_ram_estimates(section), section)
+        model = "Raspberry Pi 5 (2 GB)"
+        state, revised = MODULE.evaluate(issue(model, "2 GB"), readme, apply=True)
+        # The live table may already contain an approved successful test.
+        self.assertIn(state, ("updated", "already-tested"))
+        self.assertEqual(revised.count("<details>"), readme.count("<details>"))
+        self.assertEqual(revised.count("</details>"), readme.count("</details>"))
+        self.assertIn("| Raspberry Pi 5 (2 GB) | 2 GB |", revised)
+        row = next(line for line in revised.splitlines() if line.startswith("| Raspberry Pi 5 (2 GB) |"))
+        self.assertIn("✅", row.split("|")[-2])
+        self.assertIn("<summary><strong>Raspberry Pi 5</strong></summary>", revised)
+        # Preserve the result for every other model and leave the README on disk unchanged.
+        self.assertEqual(
+            [line for line in readme.splitlines() if line.startswith("| Raspberry Pi 4 Model B")],
+            [line for line in revised.splitlines() if line.startswith("| Raspberry Pi 4 Model B")],
+        )
+
     def test_no_cross_model_inference(self):
         original = fixture([
             "| Raspberry Pi 1 Model B | 256 / 512 MB | Possibly |  |",

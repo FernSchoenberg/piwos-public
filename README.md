@@ -57,55 +57,260 @@ a display and network access. They are based on hardware capabilities, not bench
 Successful testing does not mean every feature or RAM variant has been independently tested.
 Higher-RAM variants of the same model are considered very likely compatible when a lower-RAM
 variant has passed testing; this is an inference, not a hardware test. The testing column remains
-blank for untested rows. Each listed RAM capacity has its own row.
+blank for untested rows. Expand a model below to see its individual RAM capacities, estimated compatibility and hardware test results.
+
+<details>
+<summary><strong>Raspberry Pi 1 Model A</strong></summary>
 
 | Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
 | --- | --- | --- | --- |
 | Raspberry Pi 1 Model A | 256 MB | Unlikely; insufficient memory for reliable desktop operation |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi 1 Model B</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi 1 Model B (256 MB) | 256 MB | Unlikely; insufficient memory for reliable desktop operation |  |
 | Raspberry Pi 1 Model B (512 MB) | 512 MB | Possibly; lightweight desktop and limited performance |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi 1 Model A+</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi 1 Model A+ (256 MB) | 256 MB | Unlikely; insufficient memory for reliable desktop operation |  |
 | Raspberry Pi 1 Model A+ (512 MB) | 512 MB | Possibly; lightweight desktop and limited performance |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi 1 Model B+</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi 1 Model B+ | 512 MB | Possibly; lightweight desktop and limited performance |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi 2 Model B</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi 2 Model B | 1 GB | Likely; radar may be slow |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi 3 Model B</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi 3 Model B | 1 GB | Likely |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi 3 Model B+</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi 3 Model B+ | 1 GB | Likely |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi 3 Model A+</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi 3 Model A+ | 512 MB | Possibly; lightweight desktop and limited performance |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi 4 Model B</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi 4 Model B (1 GB) | 1 GB | Likely |  |
 | Raspberry Pi 4 Model B (2 GB) | 2 GB | Likely |  |
 | Raspberry Pi 4 Model B (3 GB) | 3 GB | Likely |  |
 | Raspberry Pi 4 Model B (4 GB) | 4 GB | Likely | ✅ |
 | Raspberry Pi 4 Model B (8 GB) | 8 GB | Likely; Very likely compatible — same model tested with lower RAM capacity |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi 5</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi 5 (1 GB) | 1 GB | Likely |  |
 | Raspberry Pi 5 (2 GB) | 2 GB | Likely |  |
 | Raspberry Pi 5 (4 GB) | 4 GB | Likely |  |
 | Raspberry Pi 5 (8 GB) | 8 GB | Likely |  |
 | Raspberry Pi 5 (16 GB) | 16 GB | Likely |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Zero</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Zero | 512 MB | Possibly; lightweight desktop, limited performance, USB network adapter needed |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Zero W</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Zero W | 512 MB | Possibly; lightweight desktop and limited performance |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Zero WH</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Zero WH | 512 MB | Possibly; lightweight desktop and limited performance |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Zero 2 W</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Zero 2 W | 512 MB | Possibly; lightweight desktop and limited performance |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Zero 2 W with headers</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Zero 2 W with headers | 512 MB | Possibly; lightweight desktop and limited performance |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi 400</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi 400 | 4 GB | Likely |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi 500</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi 500 | 8 GB | Likely |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi 500+</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi 500+ | 16 GB | Likely |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Compute Module 1</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Compute Module 1 | 512 MB | Possibly; lightweight desktop and limited performance |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Compute Module 3 / 3 Lite</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Compute Module 3 / 3 Lite | 1 GB | Likely |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Compute Module 3+ / 3+ Lite</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Compute Module 3+ / 3+ Lite | 1 GB | Likely |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Compute Module 4 / 4 Lite</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Compute Module 4 / 4 Lite (1 GB) | 1 GB | Likely |  |
 | Raspberry Pi Compute Module 4 / 4 Lite (2 GB) | 2 GB | Likely |  |
 | Raspberry Pi Compute Module 4 / 4 Lite (4 GB) | 4 GB | Likely |  |
 | Raspberry Pi Compute Module 4 / 4 Lite (8 GB) | 8 GB | Likely |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Compute Module 4S / 4S Lite</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Compute Module 4S / 4S Lite (1 GB) | 1 GB | Likely |  |
 | Raspberry Pi Compute Module 4S / 4S Lite (2 GB) | 2 GB | Likely |  |
 | Raspberry Pi Compute Module 4S / 4S Lite (4 GB) | 4 GB | Likely |  |
 | Raspberry Pi Compute Module 4S / 4S Lite (8 GB) | 8 GB | Likely |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Compute Module 5 / 5 Lite</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Compute Module 5 / 5 Lite (2 GB) | 2 GB | Likely |  |
 | Raspberry Pi Compute Module 5 / 5 Lite (4 GB) | 4 GB | Likely |  |
 | Raspberry Pi Compute Module 5 / 5 Lite (8 GB) | 8 GB | Likely |  |
 | Raspberry Pi Compute Module 5 / 5 Lite (16 GB) | 16 GB | Likely |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Pico / Pico H / Pico W / Pico WH</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Pico / Pico H / Pico W / Pico WH | 264 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
+
+</details>
+
+<details>
+<summary><strong>Raspberry Pi Pico 2 / Pico 2 W (including header variants)</strong></summary>
+
+| Raspberry Pi model | RAM | Estimated PIWOS compatibility | Tested on hardware |
+| --- | --- | --- | --- |
 | Raspberry Pi Pico 2 / Pico 2 W (including header variants) | 520 KB SRAM | ❌ — microcontroller, cannot run the required Linux desktop application |  |
+
+</details>
 
 **Help improve this table:** [Submit a hardware compatibility report](https://github.com/FernSchoenberg/piwos-public/issues/new?template=hardware-compatibility.yml).
 A free GitHub account is required; no Git or Markdown knowledge is needed. Reports of
