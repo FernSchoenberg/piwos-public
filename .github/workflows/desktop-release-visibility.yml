@@ -1,0 +1,33 @@
+name: Make desktop releases visible
+
+on:
+  push:
+    branches: [windows-development]
+    paths: [.github/workflows/desktop-release-visibility.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/windows-development'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify existing downloads and update release metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          windows=windows-v0.1.0-beta
+          macos=macos-v0.1.1-beta
+          gh release view "$windows" --repo "$GITHUB_REPOSITORY" --json assets,isDraft | jq -e '(.isDraft == false) and any(.assets[]; .name == "PIWOS-Windows-x64.exe")'
+          gh release view "$macos" --repo "$GITHUB_REPOSITORY" --json assets,isDraft | jq -e '(.isDraft == false) and any(.assets[]; .name == "PIWOS-macOS-arm64.dmg") and any(.assets[]; .name == "PIWOS-macOS-x86_64.dmg")'
+          # Preserve beta titles, descriptions, assets and tags. GitHub hides
+          # prereleases from the repository's latest-release sidebar.
+          gh release edit "$windows" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest=false
+          gh release edit "$macos" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest=true
+          gh release view "$windows" --repo "$GITHUB_REPOSITORY" --json tagName,name,isPrerelease,url
+          gh release view "$macos" --repo "$GITHUB_REPOSITORY" --json tagName,name,isPrerelease,url
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name | grep -Fx "$macos"
