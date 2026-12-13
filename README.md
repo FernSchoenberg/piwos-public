@@ -219,7 +219,7 @@ The table below explains what each field does and which ones you need to change.
 | `longitude` | **REQUIRED INPUT** | **Replace `-75.0`.** Airport longitude in decimal degrees, −180 to 180. East positive, west negative. |
 | `name` | **OPTIONAL INPUT** (recommended) | Replace `Your Airport` with the human-readable airport name. Omit for the identifier as the display name. |
 | `timezone` | **OPTIONAL INPUT** (recommended) | Replace `America/New_York` with the airport's IANA timezone, e.g. `America/Chicago`, `Europe/London`, `Australia/Sydney`. Drives local offset, daylight events and dimming. Defaults to `UTC` if omitted. |
-| `elevation_m` | **OPTIONAL INPUT** | Numeric field elevation in metres AMSL (feet × 0.3048, range −500 to 9000 m). Default `null` lets Open-Meteo use its own elevation estimate. |
+| `elevation_m` | **OPTIONAL INPUT** | Numeric field elevation in metres MSL (feet × 0.3048, range −500 to 9000 m). Default `null` lets Open-Meteo use its own elevation estimate. |
 | `awos_url` | **OPTIONAL INPUT** | Direct airport-operated HTTP(S) URL returning a timestamped raw METAR/SPECI or JSON containing one. Default `""` uses automatic METAR lookup. Do not embed credentials. |
 | `observation_max_age_minutes` | **OPTIONAL INPUT** | Maximum age of an online observation in minutes. Integer 15-120; default `75` accommodates hourly METARs. |
 | `nearby_max_distance_nm` | **OPTIONAL INPUT** | Maximum nearby METAR fallback radius in nautical miles. Number 0-200; default `50`; `0` disables fallback. |
