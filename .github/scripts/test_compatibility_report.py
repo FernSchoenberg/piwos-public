@@ -106,28 +106,16 @@ class CompatibilityTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     MODULE.evaluate(issue(f"{model} ({ram})", capacities[-1]), original, apply=True)
 
-    def test_readme_collapsible_model_tables(self):
+    def test_readme_flat_compatibility_table(self):
         readme = (HERE.parent.parent / "README.md").read_text(encoding="utf-8")
         section = readme.split(MODULE.START, 1)[1].split(MODULE.END, 1)[0]
-        self.assertIn("<summary><strong>Raspberry Pi 5</strong></summary>", section)
-        self.assertEqual(section.count("<details>"), section.count("</details>"))
-        self.assertIn("<table>\n<thead>", section)
-        self.assertIn("</tbody>\n</table>", section)
-        self.assertEqual(section.count("<tr><td>\n<details>"), section.count("<details>"))
-        self.assertEqual(section.count("</details>\n</td></tr>"), section.count("</details>"))
-
+        self.assertNotIn("<details>", section)
+        self.assertEqual(section.count("| Raspberry Pi model | RAM |"), 1)
         self.assertEqual(MODULE.higher_ram_estimates(section), section)
-        model = "Raspberry Pi 5 (2 GB)"
-        state, revised = MODULE.evaluate(issue(model, "2 GB"), readme, apply=True)
-        # The live table may already contain an approved successful test.
+        state, revised = MODULE.evaluate(issue("Raspberry Pi 5 (2 GB)", "2 GB"), readme, apply=True)
         self.assertIn(state, ("updated", "already-tested"))
-        self.assertEqual(revised.count("<details>"), readme.count("<details>"))
-        self.assertEqual(revised.count("</details>"), readme.count("</details>"))
-        self.assertIn("| Raspberry Pi 5 (2 GB) | 2 GB |", revised)
         row = next(line for line in revised.splitlines() if line.startswith("| Raspberry Pi 5 (2 GB) |"))
         self.assertIn("✅", row.split("|")[-2])
-        self.assertIn("<summary><strong>Raspberry Pi 5</strong></summary>", revised)
-        # Preserve the result for every other model and leave the README on disk unchanged.
         self.assertEqual(
             [line for line in readme.splitlines() if line.startswith("| Raspberry Pi 4 Model B")],
             [line for line in revised.splitlines() if line.startswith("| Raspberry Pi 4 Model B")],
