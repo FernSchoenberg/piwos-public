@@ -525,6 +525,7 @@ default display, you don't need to change any of these settings.
 | Test ATIS Relay appearance | Appearance-only preview. |
 | Test lightning wheel | Simulated strikes; does not change the live lightning feed. |
 | Christmas Mode | Optional lights, three stockings, North Pole fictional heading, sleigh symbols, benign-weather reindeer artwork and 20 fictional remarks shuffled every 30 seconds without repeats until the full set is shown. Off by default; saved between restarts. |
+| Credits | View the creator credits and dedication. |
 | Quit PIWOS | Exit application and update wrapper. |
 
 You can also use the keyboard: D to switch themes, R to toggle rounding, M for the mini map,

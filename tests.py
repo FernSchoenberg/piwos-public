@@ -696,6 +696,8 @@ def run_tests():
     assert ("ATIS relay text: OFF","relay_transcript") in menu_entries(menu_test_theme)
     assert ("ATIS relay text: ON","relay_transcript") in menu_entries(dict(menu_test_theme,relay_transcript=True))
     assert ("Quit PIWOS","quit") in menu_entries(menu_test_theme)
+    assert ("Credits","credits") in menu_entries(menu_test_theme)
+    assert CREDITS_TEXT == "By Fern\nDedicated to Beck, Rachel,\nand Malcom 1923 - 2023\nBlue Skies and Tailwinds"
     assert ("Test lightning wheel: OFF","lightning_test") in menu_entries(menu_test_theme)
     assert ("Test lightning wheel: ON","lightning_test") in menu_entries(dict(menu_test_theme,test_lightning=True))
     assert ("Check for GitHub updates","repo_sync") in menu_entries(menu_test_theme)
