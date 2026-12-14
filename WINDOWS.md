@@ -21,3 +21,7 @@ A failed or ambiguous lookup can be entered manually.
 The Windows executable must pass build and runtime smoke tests before distribution.
 Manual validation of the full GUI, weather feeds, restart and configuration workflow
 is still required. No release is published by this development workflow.
+
+To change radar settings before launching the display, run the EXE with `--setup`.
+On the Aircraft and maps page, uncheck precipitation radar or automatic map switching.
+Both are enabled by default. Disabling precipitation radar prevents its worker from starting.

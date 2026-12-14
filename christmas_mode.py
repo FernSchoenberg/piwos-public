@@ -156,41 +156,6 @@ def draw_header(canvas, layout, dark):
         _stocking(canvas,left+t*span,cord(t)+sock_height*.11,sock_height,tilt,index)
 
 
-def draw_sleigh(canvas, x, y, size, track, tag):
-    """Tiny heading-oriented red sleigh, gold runners and a Santa hat.
-
-    Local coordinates point up; rotating by true track preserves the
-    original airplane symbol's clockwise-from-north orientation.
-    """
-    tags=(tag,SLEIGH_TAG)
-    angle=math.radians(track if track is not None else 0)
-    def poly(points,fill,outline="",width=1):
-        canvas.create_polygon(*_path(points,x,y,size,angle),fill=fill,
-                              outline=outline,width=width,tags=tags)
-    def line(points,color,width):
-        canvas.create_line(*_path(points,x,y,size,angle),fill=color,width=width,
-                           capstyle="round",joinstyle="round",tags=tags)
-    # Two runner rails, curled noses and a warm outline against any basemap.
-    for sign in (-1,1):
-        rail=[(sign*.69,.90),(sign*.76,.65),(sign*.76,-.75),
-              (sign*.66,-1.17),(sign*.38,-1.30)]
-        line(rail,"#54341c",max(2.3,size*.24))
-        line(rail,"#ffd25c",max(1.25,size*.12))
-    poly([(-.53,-.83),(-.30,-1.06),(.30,-1.06),(.53,-.83),
-          (.67,.71),(.36,.97),(-.36,.97),(-.67,.71)],
-         "#d82e46","#572033",max(1,size*.105))
-    poly([(-.42,-.67),(.42,-.67),(.49,.69),(-.49,.69)],"#8f2437")
-    line([(-.56,.38),(-.31,.55),(.31,.55),(.56,.38)],"#ffe6a6",max(1,size*.11))
-    # Gift behind Santa, ribbon, and distinctive red hat with white trim.
-    poly([(-.33,.08),(.32,.08),(.36,.61),(-.36,.61)],"#2caa70","#124b37",.7)
-    line([(0,.08),(0,.60)],"#ffe3a1",max(.8,size*.095))
-    line([(-.34,.30),(.34,.30)],"#ffe3a1",max(.8,size*.095))
-    poly([(-.37,-.25),(.38,-.25),(.30,-.72),(.03,-.93),(-.32,-.56)],
-         "#f4525b","#7d1c32",.7)
-    line([(-.39,-.24),(.39,-.24)],"#fff9e6",max(1.2,size*.17))
-    poly([(-.07,-.88),(.03,-1.01),(.13,-.88),(.03,-.77)],"#fff9e6")
-
-
 def holiday_remark(code, nearby_rain, flashes):
     """Decorate only benign sky conditions; do not hide meaningful weather.
 

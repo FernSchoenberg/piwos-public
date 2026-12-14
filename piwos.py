@@ -1759,8 +1759,8 @@ def adjusted_page_delay(current, action):
     return max(MIN_PAGE_SECONDS, min(MAX_PAGE_SECONDS, current+int(action)))
 
 
-def radar_cycle(aircraft, now, start, page_seconds=PAGE_SECONDS, precipitation=False):
-    if not aircraft and not precipitation:
+def radar_cycle(aircraft, now, start, page_seconds=PAGE_SECONDS, precipitation=False, enabled=True):
+    if not enabled or (not aircraft and not precipitation):
         return False, None
     if start is None:
         start = now
@@ -2531,58 +2531,6 @@ def aircraft_icon_style(code):
     return "generic"
 
 
-def typed_aircraft_shape(code):
-    # Forward/side coordinates in units of icon size. Broad silhouettes
-    # rather than exact models, with rounded nose caps like the original.
-    style=aircraft_icon_style(code)
-    if style=="helicopter":
-        return ((1.0,0),(.86,.25),(.36,.29),(.32,1.05),(.15,1.05),(.11,.28),
-                (-.48,.16),(-1.02,.28),(-1.12,.12),(-1.05,0),(-1.12,-.12),
-                (-1.02,-.28),(-.48,-.16),(.11,-.28),(.15,-1.05),(.32,-1.05),
-                (.36,-.29),(.86,-.25))
-    if style=="airliner":
-        return ((1.28,0),(1.19,.16),(.94,.23),(.28,.23),(-.49,1.18),
-                (-.73,1.18),(-.32,.24),(-.89,.19),(-1.18,.52),(-1.30,.52),
-                (-1.17,0),(-1.30,-.52),(-1.18,-.52),(-.89,-.19),(-.32,-.24),
-                (-.73,-1.18),(-.49,-1.18),(.28,-.23),(.94,-.23),(1.19,-.16))
-    if style=="jet":
-        return ((1.25,0),(1.16,.12),(.89,.17),(.23,.17),(-.43,.91),(-.63,.91),
-                (-.26,.17),(-.81,.19),(-1.05,.44),(-1.19,.44),(-1.11,0),
-                (-1.19,-.44),(-1.05,-.44),(-.81,-.19),(-.26,-.17),(-.63,-.91),
-                (-.43,-.91),(.23,-.17),(.89,-.17),(1.16,-.12))
-    if style=="twin":
-        return ((1.10,0),(1.02,.17),(.72,.19),(.34,.19),(.34,.39),(.70,.46),
-                (.70,.60),(.32,.63),(.20,1.13),(-.13,1.13),(-.22,.63),
-                (-.41,.60),(-.41,.46),(-.20,.39),(-.20,.17),(-.80,.14),
-                (-.99,.49),(-1.10,.49),(-1.02,0),(-1.10,-.49),(-.99,-.49),
-                (-.80,-.14),(-.20,-.17),(-.20,-.39),(-.41,-.46),(-.41,-.60),
-                (-.22,-.63),(-.13,-1.13),(.20,-1.13),(.32,-.63),(.70,-.60),
-                (.70,-.46),(.34,-.39),(.34,-.19),(.72,-.19),(1.02,-.17))
-    if style in ("single","glider"):
-        span=1.34 if style=="glider" else 1.11
-        chord=.13 if style=="glider" else .27
-        return ((1.05,0),(.99,.12),(.76,.17),(.34,.17),(.27,span),
-                (chord-.27,span),(-.08,.16),(-.79,.13),(-.96,.39),
-                (-1.08,.39),(-.99,0),(-1.08,-.39),(-.96,-.39),
-                (-.79,-.13),(-.08,-.16),(chord-.27,-span),(.27,-span),
-                (.34,-.17),(.76,-.17),(.99,-.12))
-    return None
-
-
-def aircraft_icon_points(x,y,size,track,type_code=None):
-    """Rounded nose with a curved cap, straight wings and identifiable tail."""
-    a = math.radians(track)
-    # Multiple points approximate the rounded cap without rounding the wings.
-    shape = typed_aircraft_shape(type_code) or ((1.18,0),(1.15,.10),(1.07,.19),(.94,.23),(.16,.23),
-             (-.18,1),(-.42,1),(-.28,.20),(-.78,.17),(-.97,.48),
-             (-1.10,.48),(-1.03,0),(-1.10,-.48),(-.97,-.48),
-             (-.78,-.17),(-.28,-.20),(-.42,-1),(-.18,-1),(.16,-.23),
-             (.94,-.23),(1.07,-.19),(1.15,-.10))
-    return [coordinate for forward,side in shape
-            for coordinate in (x+size*(forward*math.sin(a)+side*math.cos(a)),
-                               y+size*(-forward*math.cos(a)+side*math.sin(a)))]
-
-
 AIRCRAFT_ASSETS = ("ga-single", "ga-multi", "military", "airliner", "helicopter", "sleigh")
 
 
@@ -2664,7 +2612,7 @@ def aircraft_sprite_png(kind, diameter, angle, fill, outline):
 
 
 def draw_aircraft_sprite(canvas,x,y,size,track,ac,fill,outline,tag,holiday=None):
-    """Keep Tk images alive for visible items; retain vector fallback."""
+    """Draw bundled PNG aircraft artwork; use a position dot if unavailable."""
     raw = canvas.canvas if isinstance(canvas, DimDrawing) else canvas
     if track is not None and hasattr(raw,"tk"):
         import tkinter as tk
@@ -2686,17 +2634,12 @@ def draw_aircraft_sprite(canvas,x,y,size,track,ac,fill,outline,tag,holiday=None)
             raw._aircraft_sprite_refs.append(image)
             while len(cache)>768:
                 cache.popitem(last=False)
-            canvas.create_image(x,y,image=image,anchor="center",tags=tag)
+            canvas.create_image(x,y,image=image,anchor="center",tags=(tag,holiday.SLEIGH_TAG) if holiday else tag)
             return
         except (OSError,ValueError,RuntimeError,AttributeError,TypeError,tk.TclError,struct.error,zlib.error):
             pass
-    if track is None:
-        canvas.create_oval(x-size/2,y-size/2,x+size/2,y+size/2,fill=fill,outline=outline,tags=tag)
-    elif holiday:
-        holiday.draw_sleigh(canvas,x,y,size,track,tag)
-    else:
-        canvas.create_polygon(*aircraft_icon_points(x,y,size,track,ac.get("type_code")),
-                              fill=fill,outline=outline,width=1,tags=tag)
+    canvas.create_oval(x-size/2,y-size/2,x+size/2,y+size/2,fill=fill,outline=outline,
+                       tags=(tag,holiday.SLEIGH_TAG) if holiday else tag)
 
 
 def aircraft_relative_position(lat,lon):
@@ -4508,10 +4451,10 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
             threading.Thread(target=lightning_worker, args=(events, stop, refresh_events["lightning"]), daemon=True).start()
         else:
             feeds["lightning"]=Feed(None,now_utc(),"Outside supported regional coverage")
-        if CONFIG["us_regional_feeds"]:
+        if CONFIG["us_regional_feeds"] and CONFIG["precipitation_radar"]:
             threading.Thread(target=rain_radar_worker, args=(events, stop, refresh_events["rain_radar"]), daemon=True).start()
         else:
-            feeds["rain_radar"]=Feed(None,now_utc(),"Outside supported regional coverage")
+            feeds["rain_radar"]=Feed(None,now_utc(),"Disabled in airport config" if not CONFIG["precipitation_radar"] else "Outside supported regional coverage")
         key = relay_key()
         if key:
             feeds["relay"] = Feed()
@@ -4578,12 +4521,12 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
         now = now_utc()
         aircraft = None if demo else attach_destinations(active_aircraft(feeds["adsb"],now),feeds["destinations"],now,ground_times)
         local_traffic=None if demo else active_aircraft(feeds["local_adsb"],now)
-        rain_radar=fresh_rain_radar(feeds["rain_radar"].sample,now)
+        rain_radar=fresh_rain_radar(feeds["rain_radar"].sample,now) if CONFIG["precipitation_radar"] else None
         precipitation=bool(rain_radar and rain_radar.nearby)
-        show_radar, cycle_start = radar_cycle(aircraft, time.monotonic(), cycle_start, theme["page_seconds"],precipitation)
+        show_radar, cycle_start = radar_cycle(aircraft, time.monotonic(), cycle_start, theme["page_seconds"],precipitation,enabled=CONFIG["automatic_map_switching"])
         # The mini-map is an explicit preview mode: stay on weather until
         # the user switches it off, then resume the normal automatic cycle.
-        automatic_map=bool(aircraft or precipitation)
+        automatic_map=CONFIG["automatic_map_switching"] and bool(aircraft or precipitation)
         if theme["simple"] or theme["mini"] or theme["test_category"] != "AUTO" or theme["test_relay"] or theme["test_lightning"]:
             cycle_start = None
             show_radar = False
@@ -4627,7 +4570,7 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
             footer += "\n"+holiday_source
         if not wheel_visible:
             footer += "\n" + lightning_hidden_status(lightning_counts,lightning_status)
-        if not demo:
+        if not demo and CONFIG["precipitation_radar"]:
             footer += "\n" + rain_radar_footer(feeds["rain_radar"],now)
         # Do not resize fonts, reconstruct icons, or reposition every widget
         # merely because another second elapsed. Weather freshness/age,

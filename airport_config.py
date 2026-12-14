@@ -57,7 +57,11 @@ def validate_config(raw, directory=CONFIG_DIR):
     region=raw.get("us_regional_feeds", 24<=lat<=50 and -125<=lon<=-66)
     if not isinstance(region,bool):
         raise ValueError("us_regional_feeds must be true or false")
-    return dict(icao=ident,name=name,latitude=lat,longitude=lon,elevation_m=elevation,
+    flags = {key: raw.get(key, True) for key in ("precipitation_radar", "automatic_map_switching")}
+    for key, value in flags.items():
+        if not isinstance(value, bool):
+            raise ValueError(f"{key} must be true or false")
+    return dict(**flags, icao=ident,name=name,latitude=lat,longitude=lon,elevation_m=elevation,
                 timezone=timezone,awos_url=url,observation_max_age_minutes=age,
                 nearby_max_distance_nm=distance,us_regional_feeds=region,aircraft_file=file("aircraft_file","aircraft.txt"),
                 overlay_file=file("overlay_file","overlay.kml"),

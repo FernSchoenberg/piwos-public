@@ -8,6 +8,8 @@
   "awos_url": "",
   "observation_max_age_minutes": 75,
   "nearby_max_distance_nm": 50,
+  "precipitation_radar": true,
+  "automatic_map_switching": true,
   "aircraft_file": "aircraft.txt",
   "overlay_file": "overlay.kml",
   "airport_layout_file": null

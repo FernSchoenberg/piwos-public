@@ -19,6 +19,11 @@ class SetupTests(unittest.TestCase):
                   nearby_max_distance_nm="50",aircraft_file="",overlay_file="",airport_layout_file="",regional="auto")
         self.assertEqual(make_config(data)["icao"],"KJFK")
         self.assertNotIn("us_regional_feeds",make_config(data))
+        for key in ("precipitation_radar", "automatic_map_switching"):
+            self.assertIs(make_config(data)[key], True)
+            self.assertIs(make_config(dict(data, **{key: False}))[key], False)
+            with self.assertRaises(ValueError):
+                make_config(dict(data, **{key: "false"}))
         for key,value in (("icao",""),("latitude",""),("longitude","181"),("timezone","Not/AZone")):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 make_config(dict(data,**{key:value}))
