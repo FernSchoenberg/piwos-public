@@ -1752,8 +1752,8 @@ def adjusted_page_delay(current, action):
     return max(MIN_PAGE_SECONDS, min(MAX_PAGE_SECONDS, current+int(action)))
 
 
-def radar_cycle(aircraft, now, start, page_seconds=PAGE_SECONDS, precipitation=False):
-    if not aircraft and not precipitation:
+def radar_cycle(aircraft, now, start, page_seconds=PAGE_SECONDS, precipitation=False, enabled=True):
+    if not enabled or (not aircraft and not precipitation):
         return False, None
     if start is None:
         start = now
@@ -4495,10 +4495,10 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
             threading.Thread(target=lightning_worker, args=(events, stop, refresh_events["lightning"]), daemon=True).start()
         else:
             feeds["lightning"]=Feed(None,now_utc(),"Outside supported regional coverage")
-        if CONFIG["us_regional_feeds"]:
+        if CONFIG["us_regional_feeds"] and CONFIG["precipitation_radar"]:
             threading.Thread(target=rain_radar_worker, args=(events, stop, refresh_events["rain_radar"]), daemon=True).start()
         else:
-            feeds["rain_radar"]=Feed(None,now_utc(),"Outside supported regional coverage")
+            feeds["rain_radar"]=Feed(None,now_utc(),"Disabled in airport config" if not CONFIG["precipitation_radar"] else "Outside supported regional coverage")
         key = relay_key()
         if key:
             feeds["relay"] = Feed()
@@ -4565,12 +4565,12 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
         now = now_utc()
         aircraft = None if demo else attach_destinations(active_aircraft(feeds["adsb"],now),feeds["destinations"],now,ground_times)
         local_traffic=None if demo else active_aircraft(feeds["local_adsb"],now)
-        rain_radar=fresh_rain_radar(feeds["rain_radar"].sample,now)
+        rain_radar=fresh_rain_radar(feeds["rain_radar"].sample,now) if CONFIG["precipitation_radar"] else None
         precipitation=bool(rain_radar and rain_radar.nearby)
-        show_radar, cycle_start = radar_cycle(aircraft, time.monotonic(), cycle_start, theme["page_seconds"],precipitation)
+        show_radar, cycle_start = radar_cycle(aircraft, time.monotonic(), cycle_start, theme["page_seconds"],precipitation,enabled=CONFIG["automatic_map_switching"])
         # The mini-map is an explicit preview mode: stay on weather until
         # the user switches it off, then resume the normal automatic cycle.
-        automatic_map=bool(aircraft or precipitation)
+        automatic_map=CONFIG["automatic_map_switching"] and bool(aircraft or precipitation)
         if theme["simple"] or theme["mini"] or theme["test_category"] != "AUTO" or theme["test_relay"] or theme["test_lightning"]:
             cycle_start = None
             show_radar = False
@@ -4614,7 +4614,7 @@ def launch_gui(demo=None, dark=True, fullscreen=False):
             footer += "\n"+holiday_source
         if not wheel_visible:
             footer += "\n" + lightning_hidden_status(lightning_counts,lightning_status)
-        if not demo:
+        if not demo and CONFIG["precipitation_radar"]:
             footer += "\n" + rain_radar_footer(feeds["rain_radar"],now)
         # Do not resize fonts, reconstruct icons, or reposition every widget
         # merely because another second elapsed. Weather freshness/age,

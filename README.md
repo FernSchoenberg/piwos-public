@@ -211,6 +211,8 @@ The table below explains what each field does and which ones you need to change.
   "awos_url": "",
   "observation_max_age_minutes": 75,
   "nearby_max_distance_nm": 50,
+  "precipitation_radar": true,
+  "automatic_map_switching": true,
   "aircraft_file": "aircraft.txt",
   "overlay_file": "overlay.kml",
   "airport_layout_file": null
@@ -232,6 +234,10 @@ The table below explains what each field does and which ones you need to change.
 | `overlay_file` | **OPTIONAL INPUT** | Custom local KML path. Default `"overlay.kml"`, relative to the airport JSON directory. An absolute path is supported; a missing file or `null` disables the overlay. |
 | `airport_layout_file` | **OPTIONAL INPUT** | Local airport geometry JSON path, relative to the airport JSON directory or absolute. Default `null` uses a standard airport marker. |
 | `us_regional_feeds` | **OPTIONAL INPUT** | Boolean `true` or `false` (not quoted). Absent from the template because it defaults automatically based on location: enabled within the contiguous-US bounding box. Set `false` if the regional products do not serve your airport. |
+| `precipitation_radar` | **OPTIONAL INPUT** | Defaults to `true`. Set to `false` to prevent precipitation radar from being downloaded or processed. Aircraft tracking, lightning and other weather sources still work. |
+| `automatic_map_switching` | **OPTIONAL INPUT** | Defaults to `true`. Set to `false` to keep PIWOS on the weather display instead of automatically switching to the aircraft or precipitation map. The Mini Map is still available. |
+
+**Running on lower-powered hardware:** if you don't want to use radar or have the display automatically switch pages, set both of these options to `false` in `airport.json` before launching PIWOS. You don't need to open the application first. Restart PIWOS after changing either setting.
 
 **Minimal live configuration:** if all you want is the basic setup, you can leave just the
 three required fields in the JSON. PIWOS will use the defaults for everything you leave out.

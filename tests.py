@@ -285,6 +285,7 @@ def run_tests():
         namespace.update(saved)
     # Only watched aircraft drive rotation; local traffic is a separate feed.
     assert radar_cycle([],100,None)==(False,None)
+    assert radar_cycle([object()],100,90,precipitation=True,enabled=False)==(False,None)
     # Deterministic UTC dates keep quota tests valid during calendar rollovers.
     traffic_now=dt.datetime(2026,6,10,12,0,tzinfo=UTC)
     traffic_data=dict(ident=aircraft["ident"],status="ACTIVE",arrival="KZZY",
@@ -1274,6 +1275,16 @@ def run_tests():
     alternate=dict(config_module.TEST_CONFIG,icao="EGZZ",latitude=51.2,longitude=-.2,
                    timezone="Europe/London",name="Other Airport")
     config=config_module.validate_config(alternate)
+    for key in ("precipitation_radar", "automatic_map_switching"):
+        assert config[key] is True
+        assert config_module.validate_config(dict(alternate, **{key: False}))[key] is False
+        for bad in ("false", 0, None):
+            try:
+                config_module.validate_config(dict(alternate, **{key: bad}))
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("Invalid feature flag accepted")
     assert config["icao"]=="EGZZ" and not config["us_regional_feeds"]
     assert config["latitude"]==51.2 and CONFIG["icao"]=="KZZZ"
     for update in (dict(latitude=91),dict(longitude=-181),dict(icao="bad station"),
