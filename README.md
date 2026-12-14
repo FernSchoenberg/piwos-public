@@ -31,11 +31,11 @@ what to expect from the public version, though it hasn't been benchmarked separa
 
 | Operating condition | PIWOS RAM usage (RSS) |
 | --- | ---: |
-| Fresh startup | ~151 MiB |
-| Normal weather display | ~147-152 MiB |
-| Tracking one aircraft, without precipitation radar | ~156 MiB |
-| Extended runtime, before restart | ~246 MiB |
-| Precipitation radar active after several display cycles | ~298 MiB |
+| Fresh startup | ~150 MiB |
+| Normal weather display | ~150 MiB |
+| Tracking aircraft, without precipitation present | ~155 MiB |
+| Extended runtime, before restart | ~250 MiB |
+| Precipitation radar active after several display cycles | ~300 MiB |
 | After extended runtime | ~325 MiB |
 
 - **CPU:** During normal operation after startup, PIWOS averaged around 4-6% of one CPU core.
