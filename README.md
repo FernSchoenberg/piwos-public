@@ -36,13 +36,18 @@ what to expect from the public version, though it hasn't been benchmarked separa
 | Tracking one aircraft, without precipitation radar | ~156 MiB |
 | Extended runtime, before restart | ~246 MiB |
 | Precipitation radar active after several display cycles | ~298 MiB |
+| After 27 hours and 2 minutes of continuous operation | ~325 MiB |
 
 - **CPU:** During normal operation after startup, PIWOS averaged around 4-6% of one CPU core.
   A later reading with precipitation radar active showed an average of about 13% of one core
-  since startup. These are process averages, not instantaneous or peak readings. Startup and
-  radar processing can briefly use more CPU.
+  since startup. After running for 27 hours and 2 minutes without restarting, PIWOS had
+  averaged 7.2% of one CPU core, or about 1.8% of the Pi 4's total CPU capacity.
+  These are process averages, not instantaneous or peak readings. Startup and radar
+  processing can briefly use more CPU.
 - **RAM:** Expect to use around 150 MiB for the basic weather display, and allow 300 MiB or more
-  if you plan on running PIWOS with radar for extended periods. These measurements are RSS,
+  if you plan on running PIWOS with radar for extended periods. After just over 27 hours,
+  it was using 325.3 MiB (8.5% of system RAM). This is a reading taken at the end of that
+  period, not an average or maximum. These measurements are RSS,
   which includes shared resident memory. Keep in mind that Raspberry Pi OS Desktop and
   anything else running on the Pi will need RAM as well.
 - **Older Raspberry Pi models:** A Pi with 256 MB of RAM is unlikely to run PIWOS reliably.
