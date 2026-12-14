@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 
 SETTING = Path.home() / ".config" / "piwos-public" / "christmas-mode"
-HEADING = "North Pole | XMAS"  # Deliberately fictional identifier.
+HEADING = "North Pole | XMAS" 
 WRAPPED_HEADING = "North Pole\n| XMAS"
 AIRPORT_LABEL = "North Pole"
 SOURCE_NOTE = "CHRISTMAS MODE · Configured airport data"
