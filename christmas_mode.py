@@ -77,8 +77,7 @@ def _blend(a, b, fraction):
 
 
 def _stocking(canvas, x, y, height, tilt, index):
-    # A hand-drawn knit stocking with a soft ivory cuff, a contrast heel/toe,
-    # a fair-isle stripe and a snowflake. All pieces share its grouping tag.
+
     tags = (TAG, f"christmas-stocking-{index}")
     angle = math.radians(tilt)
     scale = height/100
@@ -118,7 +117,10 @@ def _stocking(canvas, x, y, height, tilt, index):
 
 
 def draw_header(canvas, layout, dark):
-    """Draw precisely three stockings and a softly lit, static garland."""
+    """
+    Stockings and lights at the top
+    """
+    
     canvas.delete(TAG)
     left,right,offset,height = layout
     span = max(1,right-left)
@@ -156,10 +158,8 @@ def draw_header(canvas, layout, dark):
 
 
 def draw_sleigh(canvas, x, y, size, track, tag):
-    """Tiny heading-oriented red sleigh, gold runners and a Santa hat.
-
-    Local coordinates point up; rotating by true track preserves the
-    original airplane symbol's clockwise-from-north orientation.
+    """
+    Sleigh. 
     """
     tags=(tag,SLEIGH_TAG)
     angle=math.radians(track if track is not None else 0)
