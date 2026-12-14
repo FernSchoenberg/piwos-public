@@ -244,10 +244,6 @@ def run_tests():
                        ("C56X","jet"),("C525","jet"),("BE40","jet"),("R44","helicopter"),("GLID","glider"),
                        (None,"generic")):
         assert aircraft_icon_style(code)==style,(code,aircraft_icon_style(code))
-    assert aircraft_icon_points(0,0,10,0,"C172")!=aircraft_icon_points(0,0,10,0,"B738")
-    assert aircraft_icon_points(0,0,10,0,"DA42")!=aircraft_icon_points(0,0,10,0,"C172")
-    assert aircraft_icon_points(0,0,10,90,"C172")!=aircraft_icon_points(0,0,10,0,"C172")
-    assert aircraft_icon_points(0,0,10,0,None)==aircraft_icon_points(0,0,10,0,"ZZZZ")
     # Original PNG assets, five classes, rotorcraft category fallback, and military flag.
     for code,kind in (("C172","ga-single"),("BE36","ga-single"),("SF50","ga-single"),
                       ("DA42","ga-multi"),("C525","ga-multi"),("B738","airliner"),
@@ -285,6 +281,7 @@ def run_tests():
         namespace.update(saved)
     # Only watched aircraft drive rotation; local traffic is a separate feed.
     assert radar_cycle([],100,None)==(False,None)
+    assert radar_cycle([object()],100,90,precipitation=True,enabled=False)==(False,None)
     # Deterministic UTC dates keep quota tests valid during calendar rollovers.
     traffic_now=dt.datetime(2026,6,10,12,0,tzinfo=UTC)
     traffic_data=dict(ident=aircraft["ident"],status="ACTIVE",arrival="KZZY",
@@ -667,8 +664,6 @@ def run_tests():
     view = map_view(overlay,1280,720)
     map_overlays(mock,1280,720,all_flights,view,stamp,True,False,True,True,overlay=overlay)
     assert all(any(reg in line for line in mock.texts) for reg in stress_regs)
-    shape=aircraft_icon_points(100,100,10,0)
-    assert min(shape[1::2]) < 90 and len(shape)>32
 
     # Visual-only test overrides never mutate live readings or claim real Relay.
     orig_body = "CEILING (EST.)  3000 ft"
@@ -911,12 +906,6 @@ def run_tests():
             map_overlays(mock,1280,720,[ac],view,stamp,dark_mode,False,True,True,overlay=overlay)
             assert AIRPORT_ID in mock.texts and "North Pole" not in mock.texts
             assert not any(holiday.SLEIGH_TAG in kw.get("tags",()) for _,kw in mock.drawn)
-        # Sleigh artwork is rotated to the true aircraft track.
-        for track in (0,90,180,270,None):
-            mock=HolidayCanvas()
-            holiday.draw_sleigh(mock,100,100,12,track,"test")
-            assert mock.drawn and all(holiday.SLEIGH_TAG in kw["tags"] for _,kw in mock.drawn)
-            assert all(80<v<120 for coords,_ in mock.drawn for v in coords)
     else:
         assert not any(action=="christmas" for _,action in menu_entries(menu_test_theme))
 
@@ -1272,6 +1261,16 @@ def run_tests():
     alternate=dict(config_module.TEST_CONFIG,icao="EGZZ",latitude=51.2,longitude=-.2,
                    timezone="Europe/London",name="Other Airport")
     config=config_module.validate_config(alternate)
+    for key in ("precipitation_radar", "automatic_map_switching"):
+        assert config[key] is True
+        assert config_module.validate_config(dict(alternate, **{key: False}))[key] is False
+        for bad in ("false", 0, None):
+            try:
+                config_module.validate_config(dict(alternate, **{key: bad}))
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("Invalid feature flag accepted")
     assert config["icao"]=="EGZZ" and not config["us_regional_feeds"]
     assert config["latitude"]==51.2 and CONFIG["icao"]=="KZZZ"
     for update in (dict(latitude=91),dict(longitude=-181),dict(icao="bad station"),

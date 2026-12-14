@@ -73,6 +73,8 @@ def make_config(values):
                 aircraft_file=values["aircraft_file"] or "aircraft.txt",
                 overlay_file=values["overlay_file"] or None,
                 airport_layout_file=values["airport_layout_file"] or None)
+    for key in ("precipitation_radar", "automatic_map_switching"):
+        data[key] = values.get(key, True)
     if values["regional"] != "auto":
         data["us_regional_feeds"] = values["regional"] == "on"
     validate_config(data, DEFAULT_CONFIG.parent)
@@ -92,6 +94,8 @@ def run_setup(parent=None, editing=False, dark=True, fullscreen=False):
                   awos_url=raw.get("awos_url", ""), observation_max_age_minutes=raw.get("observation_max_age_minutes", 75),
                   nearby_max_distance_nm=raw.get("nearby_max_distance_nm", 50),
                   regional=("on" if raw["us_regional_feeds"] else "off") if "us_regional_feeds" in raw else "auto",
+                  precipitation_radar=raw.get("precipitation_radar", True),
+                  automatic_map_switching=raw.get("automatic_map_switching", True),
                   aircraft_file=raw.get("aircraft_file") or "aircraft.txt",
                   overlay_file=raw.get("overlay_file") or "", airport_layout_file=raw.get("airport_layout_file") or "",
                   dark=dark if editing else prefs.get("dark", True),
@@ -354,6 +358,10 @@ def run_setup(parent=None, editing=False, dark=True, fullscreen=False):
                 tk.Radiobutton(body, text=text, variable=variables["regional"], value=value, bg=BG, fg=FG,
                                selectcolor=PANEL, activebackground=BG, activeforeground=FG).pack(anchor="w")
         elif step == 3:
+            heading("Precipitation radar", "Turn this off to avoid downloading and processing radar imagery. Other weather sources and aircraft tracking still work.")
+            ttk.Checkbutton(body, text="Enable precipitation radar", variable=variables["precipitation_radar"]).pack(anchor="w")
+            heading("Automatic map switching", "Turn this off to stay on the weather display. You can still open the Mini Map.")
+            ttk.Checkbutton(body, text="Automatically switch to the map", variable=variables["automatic_map_switching"]).pack(anchor="w")
             heading("Aircraft watchlist", "Enter one aircraft registration per line; blank means no watched aircraft.")
             watch_text = tk.Text(body, height=5, bg=PANEL, fg=FG, insertbackground=FG, relief="flat")
             watch_text.insert("1.0", state["aircraft"])

@@ -61,11 +61,15 @@ def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--self-check":
         self_check(sys.argv[2])
         return
-    try:
-        load_config()
-    except (ValueError, OSError):
+    if "--setup" in sys.argv:
         if not run_setup():
             return
+    else:
+        try:
+            load_config()
+        except (ValueError, OSError):
+            if not run_setup():
+                return
     try:
         import piwos
         prefs = read_json(PREFS)

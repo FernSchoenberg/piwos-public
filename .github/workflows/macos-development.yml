@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  RELEASE_VERSION: '0.1.5'
-  WINDOWS_SOURCE: 'f37f24e3d0c54095b15f6d10bfcd9604edbdd895'
+  RELEASE_VERSION: '0.1.6'
+  WINDOWS_SOURCE: '8b45a91219bc859830d124bd4719fc592f597018'
 
 jobs:
   build:
@@ -163,7 +163,11 @@ jobs:
             exit 0
           fi
           cat > notes.md <<NOTES
-          PIWOS desktop beta ${RELEASE_VERSION}. Windows and both Mac builds are now available together in one release.
+          PIWOS desktop beta ${RELEASE_VERSION}.
+
+          You can now turn off precipitation radar and automatic map switching in the Aircraft and maps section of the setup wizard before launching PIWOS. Both are on by default. Turning off precipitation radar stops its downloads and processing without disabling aircraft tracking. If you've already set up PIWOS, you can run the Windows EXE with the --setup argument or run open -a PIWOS --args --setup on macOS while PIWOS is closed.
+
+          The old vector aircraft and sleigh artwork has been removed. PIWOS uses the bundled PNGs instead.
 
           Choose the file for your computer:
 
@@ -177,12 +181,25 @@ jobs:
 
           Install this combined release manually if upgrading from an older platform-specific release. Future combined releases can be discovered by the in-app updater. Existing settings are stored separately from the application.
 
+          ## Estimated System Requirements
+
+          | Component | Windows | macOS |
+          | --- | --- | --- |
+          | Operating system | Windows 10 x64 (untested) or Windows 11 | macOS 15 or newer |
+          | Processor | Dual-core Intel or AMD x64 | Compatible Intel or Apple Silicon |
+          | RAM available beyond OS needs | 2 GB minimum / 4 GB recommended | 2 GB minimum / 4 GB recommended |
+          | Storage | 1 GB available | 1 GB available |
+          | Graphics | Integrated graphics | Integrated graphics |
+          | Internet | Required for live data | Required for live data |
+
+          PIWOS itself is estimated to use around 200-500 MB of RAM. These are estimates based on Raspberry Pi measurements, not tested desktop minimums. You can turn radar off if you're running PIWOS on a lower-powered computer.
+
           All three builds passed automated package and dependency checks before publication. Full manual GUI, live-feed and update/restart testing remains outstanding. Windows is unsigned; macOS is ad-hoc signed and not notarized. Your operating system may display a security warning.
 
-          For informational use only; not for operational flight decisions or satisfying aviation weather requirements. The Raspberry Pi main branch is unchanged.
+          For informational use only; not for operational flight decisions or satisfying aviation weather requirements. The Raspberry Pi version is available separately.
 
           Source snapshots: Windows ${WINDOWS_SOURCE}; macOS ${GITHUB_SHA}.
           NOTES
-          gh release create "$tag" PIWOS-Windows-x64.exe PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS — Beta ${RELEASE_VERSION}" --notes-file notes.md --draft
+          gh release create "$tag" PIWOS-Windows-x64.exe PIWOS-macOS-arm64.dmg PIWOS-macOS-x86_64.dmg SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PIWOS - Beta ${RELEASE_VERSION}" --notes-file notes.md --draft
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets,isDraft | jq -e '.isDraft and (([.assets[].name] | sort) == (["PIWOS-Windows-x64.exe","PIWOS-macOS-arm64.dmg","PIWOS-macOS-x86_64.dmg","SHA256SUMS.txt"] | sort))'
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest=true

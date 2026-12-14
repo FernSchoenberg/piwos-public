@@ -31,3 +31,8 @@ flight decisions or satisfying aviation weather requirements.
 Desktop release downloads are published together with Windows in one GitHub release.
 The three platform builds share a version number. Previous platform-specific betas
 are retained as historical releases; install the first combined release manually.
+
+To change radar settings before launching the display, run `open -a PIWOS --args --setup`
+from Terminal while PIWOS is closed. On the Aircraft and maps page, uncheck precipitation
+radar or automatic map switching. Both are enabled by default. Turning off precipitation
+radar prevents its download worker from starting.
