@@ -30,7 +30,7 @@ of PIWOS on a Raspberry Pi 4 Model B with 4 GB of RAM. They should give you a go
 what to expect from the public version, though it hasn't been benchmarked separately.
 
 #### These estimates are for Raspberry Pi's. PiWOS has not yet been tested for specific CPU and Ram usage on Mac or Windows.
-#### For estimated system requirements for Mac/Windows, see [Releases](https://github.com/FernSchoenberg/piwos-public/releases)
+#### For estimated system requirements for Mac/Windows, see [Releases - System Requirments](https://github.com/FernSchoenberg/piwos-public/releases/tag/desktop-v0.1.6-beta#requirements)
 
 | Operating condition | PIWOS RAM usage (RSS) |
 | --- | ---: |
