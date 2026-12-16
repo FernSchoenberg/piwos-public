@@ -17,7 +17,7 @@
 
 | Component | Requirement |
 | --- | --- |
-| Hardware | Raspberry Pi with a connected display and suitable power supply. |
+| Hardware | Raspberry Pi with a connected display and suitable power supply. <br> (For Windows/Mac See [Releases](https://github.com/FernSchoenberg/piwos-public/releases/))|
 | Operating system | Raspberry Pi OS Desktop; 64-bit recommended. |
 | Python | Python 3.10 or later recommended, with Tkinter (`python3-tk`). |
 | Internet | Required for live weather, aircraft tracking, map tiles and GitHub updates. |
