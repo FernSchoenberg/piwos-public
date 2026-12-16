@@ -29,6 +29,9 @@ These numbers are based on CPU and RAM measurements taken while running the priv
 of PIWOS on a Raspberry Pi 4 Model B with 4 GB of RAM. They should give you a good idea of
 what to expect from the public version, though it hasn't been benchmarked separately.
 
+#### These estimates are for Raspberry Pi's. PiWOS has not yet been tested for specific CPU and Ram usage on Mac or Windows.
+#### For estimated system requirements for Mac/Windows, see [Releases](https://github.com/FernSchoenberg/piwos-public/releases)
+
 | Operating condition | PIWOS RAM usage (RSS) |
 | --- | ---: |
 | Fresh startup | ~150 MiB |
