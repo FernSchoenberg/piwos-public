@@ -2157,6 +2157,100 @@ def aircraft_map_view(overview, aircraft):
     return overview, None
 
 
+def census_place_label(payload):
+    """Prefer actual municipal/CDP boundaries; never invent a city in rural areas."""
+    geographies=payload.get("result",{}).get("geographies",{})
+    def first(layer):
+        entries=geographies.get(layer,[])
+        return entries[0] if entries else {}
+    state=first("States")
+    abbreviation=state.get("STUSAB") or state.get("NAME")
+    if not abbreviation:
+        return None
+    for layer in ("Incorporated Places","Census Designated Places","Counties"):
+        place=first(layer)
+        name=place.get("BASENAME") if layer!="Counties" else place.get("NAME")
+        if name:
+            return f"{name}, {abbreviation}"
+    return str(abbreviation)
+
+
+def lookup_aircraft_place(lat,lon):
+    """Reverse-geocode using the US Census geographic lookup (no API key)."""
+    query=urllib.parse.urlencode({
+        "x":lon,"y":lat,"benchmark":"Public_AR_Current","vintage":"Current_Current",
+        "layers":"States,Counties,Incorporated Places,Census Designated Places","format":"json",
+    })
+    request=urllib.request.Request(
+        "https://geocoding.geo.census.gov/geocoder/geographies/coordinates?"+query,
+        headers={"User-Agent":USER_AGENT,"Accept":"application/json"})
+    with urllib.request.urlopen(request,timeout=8) as response:
+        return census_place_label(json.load(response))
+
+
+class AircraftPlaceLookup:
+    """Single in-flight, rate-limited background lookup; never block Tk."""
+    def __init__(self,stop,lookup=lookup_aircraft_place):
+        self.stop,self.lookup=stop,lookup
+        self.lock=threading.Lock()
+        self.pending=False
+        self.next_request=0
+        self.last=None
+
+    def place(self,ac,now=None):
+        if self.stop.is_set():
+            return None
+        now=time.monotonic() if now is None else now
+        lat,lon=number(ac.get("lat"),-90,90),number(ac.get("lon"),-180,180)
+        if lat is None or lon is None:
+            return None
+        reg=ac["reg"]
+        with self.lock:
+            label=None
+            refresh=True
+            if self.last is not None:
+                old_reg,old_lat,old_lon,old_time,old_label=self.last
+                if old_reg==reg:
+                    distance=OBSERVATIONS.distance_nm(lat,lon,old_lat,old_lon)
+                    if distance<=.15 and now-old_time<600:
+                        label=old_label
+                        refresh=False
+                    elif distance<=2 and now-old_time<90 and old_label:
+                        # A moving aircraft may have crossed a city boundary
+                        # while awaiting the next geographic lookup.
+                        label="Near "+old_label
+            if refresh and not self.pending and now>=self.next_request:
+                self.pending=True
+                self.next_request=now+20
+                threading.Thread(target=self._run,args=(reg,lat,lon,now),daemon=True).start()
+            return label
+
+    def _run(self,reg,lat,lon,now):
+        label=None
+        try:
+            label=self.lookup(lat,lon)
+        except (OSError,ValueError,TypeError,AttributeError,IndexError):
+            label=None
+        finally:
+            with self.lock:
+                self.last=(reg,lat,lon,now,label)
+                if not label:
+                    self.next_request=max(self.next_request,now+60)
+                    # Retry a failed lookup even if the aircraft has not moved.
+                    self.last=None
+                self.pending=False
+
+
+def following_location_lines(aircraft,following,place):
+    if not following or len(aircraft)!=1 or aircraft[0]["reg"]!=following:
+        return None
+    ac=aircraft[0]
+    lat,lon=number(ac.get("lat"),-90,90),number(ac.get("lon"),-180,180)
+    if lat is None or lon is None:
+        return None
+    return place or "Location unavailable", f"{OBSERVATIONS.distance_nm(LAT,LON,lat,lon):.1f} NM from {AIRPORT_ID}"
+
+
 def map_xy(view, w, h, lat, lon):
     z, cx, cy = view
     x, y = mercator(lat, lon)
@@ -2812,7 +2906,7 @@ def draw_local_traffic(canvas,w,h,view,aircraft,fs,occupied,tag,dark,mini,holida
                 break
 
 
-def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, available, brightness=1.0, overlay=PracticeOverlay(), show_landmark_labels=True, following=None, rain_radar=None, radar_image_available=True, christmas=False, fallback=None, local_traffic=None):
+def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, available, brightness=1.0, overlay=PracticeOverlay(), show_landmark_labels=True, following=None, rain_radar=None, radar_image_available=True, christmas=False, fallback=None, local_traffic=None, following_place=None):
     """Original, map-first aviation layout. All aircraft data are fresh reports."""
     canvas = DimDrawing(canvas,brightness)
     tag = "map_overlay"
@@ -2883,6 +2977,43 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
                          max(right+4,label_x+label_width+4),max(lower+4,label_y+airport_fs+3)))
     if not mini:
         occupied.append((w-min(260,w*.45),0,w,55))
+    has_destinations=any(ac.get("destination") for ac in aircraft)
+    afs=max(7,min(11,int(w/37)))
+    attribution="© OpenStreetMap contributors | adsb.fi" if mini else "© OpenStreetMap contributors  •  https://adsb.fi/  •  Not for navigation"
+    if has_destinations and not mini:
+        attribution += "  •  ATISRelay.com"
+    if rain_radar is not None:
+        attribution += "  •  Radar: Iowa State IEM"
+    if w < 330:
+        attribution = ("© OpenStreetMap contributors\nadsb.fi | Not for navigation" if w >= 150 else
+                       "© OpenStreetMap\ncontributors | adsb.fi")
+    if w<330 and has_destinations and not mini:
+        attribution += "\nATISRelay.com"
+    if w<330 and rain_radar is not None:
+        attribution += "\nRadar: Iowa State IEM"
+    if holiday:
+        attribution += "\n"+holiday.SOURCE_NOTE
+    longest=max(map(len,attribution.splitlines()))
+    afs=max(5,min(afs,int((w-6)/(longest*.59))))
+    ah=(afs+2)*len(attribution.splitlines())+6
+    aw=min(w,max(1,longest*afs*.59+10))
+    follow_lines=following_location_lines(aircraft,following,following_place)
+    follow_box=None
+    if follow_lines:
+        # Keep the city card just above OSM attribution and any tile status.
+        bottom=h-ah-pad
+        if not complete:
+            bottom-=max(6,fs-2)+12
+        max_width=w-2*pad
+        location_fs=max(6,min(fs,int((max_width-12)/max(1,len(follow_lines[1])*.7))))
+        limit=max(1,int((max_width-12)/(location_fs*.7)))
+        if len(follow_lines[0])>limit:
+            follow_lines=(follow_lines[0][:max(0,limit-1)]+"…",follow_lines[1])
+        card_width=min(max_width,max(len(line) for line in follow_lines)*location_fs*.7+14)
+        card_height=2*location_fs+17
+        if bottom-card_height>=0 and card_width>0:
+            follow_box=(w-pad-card_width,bottom-card_height,w-pad,bottom)
+            occupied.append(follow_box)
     draw_practice_overlay(canvas,w,h,view,overlay,mini,occupied,tag,show_landmark_labels)
     card(pad,pad,pad+head_w,pad+head_h)
     txt(pad*2,pad*2,header,title_fs,bold=True)
@@ -2969,7 +3100,6 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
         txt(box[0]+4,box[1]+3,label,lfs,bold=True)
     # Compact fleet roster: always include all aircraft on full page (including
     # those whose latitude or longitude isn't available).
-    has_destinations=any(ac.get("destination") for ac in aircraft)
     if count and not mini:
         cols=min(3,max(1,math.ceil(count/8)))
         rows=math.ceil(count/cols)
@@ -2983,6 +3113,11 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
         # Preserve the map's centre; roster floats over the lower left.
         x0,y0=pad,max(pad,h-roster_h-32)
         roster_box=(x0,y0,min(w-pad,x0+roster_w),y0+roster_h)
+        if follow_box and roster_box[2]>follow_box[0] and roster_box[3]>follow_box[1]:
+            # On narrow full-screen layouts, stack the roster above the
+            # right-aligned location card instead of covering it.
+            y0=max(pad,int(follow_box[1]-roster_h-pad))
+            roster_box=(x0,y0,roster_box[2],y0+roster_h)
         occupied.append(roster_box)
         card(*roster_box)
         txt(x0+pad,y0+pad,"TRACKED AIRCRAFT",row_fs,bold=True,color=accent)
@@ -3000,25 +3135,6 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
             txt(tx,ty,detail,row_fs)
             if ac.get("destination"):
                 txt(tx,ty+row_fs+3,"DEST: "+ac["destination"],small_fs,color=accent)
-    afs=max(7,min(11,int(w/37)))
-    attribution="© OpenStreetMap contributors | adsb.fi" if mini else "© OpenStreetMap contributors  •  https://adsb.fi/  •  Not for navigation"
-    if has_destinations and not mini:
-        attribution += "  •  ATISRelay.com"
-    if rain_radar is not None:
-        attribution += "  •  Radar: Iowa State IEM"
-    if w < 330:
-        attribution = ("© OpenStreetMap contributors\nadsb.fi | Not for navigation" if w >= 150 else
-                       "© OpenStreetMap\ncontributors | adsb.fi")
-    if w<330 and has_destinations and not mini:
-        attribution += "\nATISRelay.com"
-    if w<330 and rain_radar is not None:
-        attribution += "\nRadar: Iowa State IEM"
-    if holiday:
-        attribution += "\n"+holiday.SOURCE_NOTE
-    longest=max(map(len,attribution.splitlines()))
-    afs=max(5,min(afs,int((w-6)/(longest*.59))))
-    ah=(afs+2)*len(attribution.splitlines())+6
-    aw=min(w,max(1,longest*afs*.59+10))
     occupied.append((w-aw,h-ah,w,h))
     card(w-aw,h-ah,w,h)
     txt(w-3,h-3,attribution,afs,anchor="se")
@@ -3030,6 +3146,12 @@ def map_overlays(canvas, w, h, aircraft, view, now, dark, mini, complete, availa
         occupied.append(loading_box)
         card(*loading_box)
         txt(w-pad-3,h-ah-5,text,status_size,anchor="se",bold=True)
+    if follow_box:
+        card(*follow_box)
+        txt(follow_box[2]-7,follow_box[1]+4,follow_lines[0],location_fs,
+            anchor="ne",bold=True)
+        txt(follow_box[2]-7,follow_box[3]-5,follow_lines[1],location_fs,
+            anchor="se",color=accent)
     # Pins avoid the roster, attribution, weather-source star and other cards.
     draw_offmap_aircraft(canvas,w,h,view,offscreen,fs,occupied,tag,holiday,mini)
     draw_local_traffic(canvas,w,h,view,local_traffic,fs,occupied,tag,dark,mini,holiday)
@@ -3047,6 +3169,7 @@ class AircraftMap:
         # window stacking commands relative to the weather sibling instead.
         self.canvas.tk.call("lower",str(self.canvas),str(self.weather_canvas))
         self.loader = TileLoader(stop)
+        self.place_lookup=AircraftPlaceLookup(stop)
         self.overlay = load_practice_overlay()
         self.images = OrderedDict()
         self.dim_images = {}
@@ -3235,8 +3358,9 @@ class AircraftMap:
             self.rain_key=self.rain_image=self.rain_animation_start=None
             self.rain_images.clear()
             self.rain_context=None
+        following_place=self.place_lookup.place(aircraft[0]) if following else None
         overlay_key=(view,w,h,dark,mini,complete,available,brightness,
-                     show_landmark_labels,following,christmas,fallback,
+                     show_landmark_labels,following,christmas,fallback,following_place,
                      tuple(tuple(sorted(ac.items())) for ac in aircraft),
                      None if local_traffic is None else tuple(tuple(sorted(ac.items())) for ac in local_traffic),
                      shown.valid if shown else None,rain_radar_age_text(shown,now),
@@ -3245,7 +3369,7 @@ class AircraftMap:
             map_overlays(self.canvas,w,h,aircraft,view,now,dark,mini,complete,available,brightness,self.overlay,
                          show_landmark_labels,following=following,rain_radar=shown,
                          radar_image_available=self.rain_image is not None,christmas=christmas,fallback=fallback,
-                         local_traffic=local_traffic)
+                         local_traffic=local_traffic,following_place=following_place)
             self.overlay_key=overlay_key
         # The canvas is still underneath the weather until all items have
         # been created and its geometry applied. No blank intermediate page.

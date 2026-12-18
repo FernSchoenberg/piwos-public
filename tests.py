@@ -591,6 +591,97 @@ def run_tests():
         assert AIRPORT_ID not in mock.texts and mock.orange_markers == 0
         assert not any("outside map" in line for line in mock.texts)
         assert map_tiles(dv,width,height)
+    # Census lookup honors actual municipal/CDP boundaries, then county.
+    def geography(**layers):
+        return {"result":{"geographies":{"States":[{"STUSAB":"NY"}],**layers}}}
+    city={"BASENAME":"Example City","NAME":"Example City city"}
+    county={"NAME":"Example County"}
+    cdp={"BASENAME":"Example Village"}
+    assert census_place_label(geography(**{"Incorporated Places":[city],"Counties":[county]}))=="Example City, NY"
+    assert census_place_label(geography(**{"Census Designated Places":[cdp],"Counties":[county]}))=="Example Village, NY"
+    assert census_place_label(geography(Counties=[county]))=="Example County, NY"
+    assert census_place_label(geography())=="NY"
+    assert census_place_label({"result":{"geographies":{}}}) is None
+    ac=dict(flights[0],lat=LAT+1,lon=LON)
+    assert following_location_lines([ac],ac["reg"],"Example City, NY")==("Example City, NY",f"60.0 NM from {AIRPORT_ID}")
+    assert following_location_lines([dict(ac,lat=LAT)],ac["reg"],None)==("Location unavailable",f"0.0 NM from {AIRPORT_ID}")
+    for group,follow in (([],None),([ac],None),([ac,flights[1]],ac["reg"]),
+                         ([dict(ac,lat=None)],ac["reg"])):
+        assert following_location_lines(group,follow,"Example City, NY") is None
+
+    # A different configured airport changes BOTH the reference coordinates
+    # and the identifier; the aircraft's actual place remains independent.
+    app_globals=following_location_lines.__globals__
+    original_airport=tuple(app_globals[key] for key in ("LAT","LON","AIRPORT_ID"))
+    try:
+        app_globals.update(LAT=35.0,LON=-97.0,AIRPORT_ID="9ZZ")
+        other=dict(ac,lat=35.0,lon=-97.0)
+        assert following_location_lines([other],other["reg"],"Example City, OK")==("Example City, OK","0.0 NM from 9ZZ")
+        other=dict(other,lat=36.0)
+        assert following_location_lines([other],other["reg"],None)==("Location unavailable","60.0 NM from 9ZZ")
+    finally:
+        app_globals.update(zip(("LAT","LON","AIRPORT_ID"),original_airport))
+
+    # Ensure no blocking request on Tk, no duplicate in-flight requests,
+    # bounded cache reuse, and no old location passed to a different aircraft.
+    release,entered=threading.Event(),threading.Event()
+    calls=[]
+    def fake_place(lat,lon):
+        calls.append((lat,lon))
+        entered.set()
+        assert release.wait(2)
+        return "Example City, NY"
+    stop_lookup=threading.Event()
+    lookup=AircraftPlaceLookup(stop_lookup,fake_place)
+    try:
+        assert lookup.place(ac,100) is None
+        assert entered.wait(2)
+        assert lookup.place(ac,101) is None and len(calls)==1
+    finally:
+        release.set()
+    deadline=time.monotonic()+2
+    while lookup.pending and time.monotonic()<deadline:
+        time.sleep(.001)
+    assert not lookup.pending
+    assert lookup.place(ac,102)=="Example City, NY"
+    assert lookup.place(dict(ac,lat=ac["lat"]+.01),103)=="Near Example City, NY"
+    assert lookup.place(dict(ac,lat=ac["lat"]+.1),103) is None
+    assert lookup.place(dict(ac,reg="N12345"),103) is None
+    assert len(calls)==1
+    stop_lookup.set()
+    assert lookup.place(ac,104) is None
+    def failed_lookup(lat,lon):
+        raise OSError("offline")
+    lookup=AircraftPlaceLookup(threading.Event(),failed_lookup)
+    lookup._run(ac["reg"],ac["lat"],ac["lon"],100)
+    assert lookup.last is None and lookup.next_request==160
+    assert lookup.place(ac,159) is None and not lookup.pending
+
+    # The card sits in the lower right and only exists while following.
+    class LocationCanvas(MapCanvas):
+        def __init__(self):
+            super().__init__()
+            self.positions={}
+        def create_text(self,*args,**kwargs):
+            super().create_text(*args,**kwargs)
+            self.positions[kwargs["text"]]=(args,kwargs["anchor"])
+    for width,height,mini in ((1280,720,False),(320,320,True),(320,320,False)):
+        for dark in (True,False):
+            for complete in (True,False):
+                mock=LocationCanvas()
+                view,reg=aircraft_map_view(map_view(overlay,width,height,mini),[ac])
+                map_overlays(mock,width,height,[ac],view,stamp,dark,mini,complete,True,
+                             overlay=overlay,following=reg,following_place="Example City, NY")
+                city_text="Example City, NY"
+                distance_text=f"60.0 NM from {AIRPORT_ID}"
+                assert city_text in mock.texts and distance_text in mock.texts
+                (x,y),anchor=mock.positions[distance_text]
+                assert width*.75<x<width and height*.6<y<height and anchor=="se"
+                assert mock.positions[city_text][0][1]<y
+                mock=MapCanvas()
+                map_overlays(mock,width,height,[ac],view,stamp,dark,mini,complete,True,
+                             overlay=overlay,following_place="Example City, NY")
+                assert city_text not in mock.texts and distance_text not in mock.texts
     # Off-screen aircraft pins preserve geographic bearing independently
     # of the airplane's reported track; no zoom change or invented position.
     pin_view=(12,*mercator(LAT,LON))
@@ -824,6 +915,28 @@ def run_tests():
     assert ("delete","map_tiles") not in calls
     radar.hide()
     assert radar.bounds is None and radar.base_key is not None
+
+    # An asynchronous lookup result alone invalidates the overlay cache.
+    class PlaceFixture:
+        label=None
+        calls=0
+        def place(self,ac):
+            self.calls+=1
+            return self.label
+    radar.place_lookup=PlaceFixture()
+    following_ac=dict(flights[0],lat=LAT,lon=LON)
+    radar.render(0,0,1280,720,[following_ac],stamp,False,reveal=False)
+    assert "Location unavailable" in radar.canvas.texts
+    radar.canvas.texts.clear()
+    radar.place_lookup.label="Example City, NY"
+    radar.render(0,0,1280,720,[following_ac],stamp,False,reveal=False)
+    assert "Example City, NY" in radar.canvas.texts
+    calls_before=radar.place_lookup.calls
+    radar.canvas.texts.clear()
+    radar.render(0,0,1280,720,[following_ac,flights[1]],stamp,False,reveal=False)
+    assert radar.place_lookup.calls==calls_before
+    assert "Example City, NY" not in radar.canvas.texts
+    assert f"0.0 NM from {AIRPORT_ID}" not in radar.canvas.texts
 
     # Holiday module is deliberately optional, including for the updater.
     if CHRISTMAS_MODE is not None:

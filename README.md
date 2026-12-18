@@ -387,6 +387,13 @@ reported track. If track is unknown, it's shown as unavailable. The pins don't c
 map zoom or make up positions. Some pins may not fit on a small or crowded screen, but the
 aircraft will still be listed in the full radar roster.
 
+When PIWOS zooms in to follow exactly one watched aircraft, the bottom-right card shows
+its city/state and straight-line distance in nautical miles from **your configured airport**.
+The location lookup uses the US Census Bureau's geographic service in the background
+(no API key); outside city limits it shows the county/state when available. Location
+names may be unavailable outside US coverage or when offline, but distance still updates
+from the reported aircraft position. The card disappears when the map returns to the overview.
+
 When the radar or mini map is on screen, PIWOS also checks for airborne traffic around
 **your configured airport coordinates** using the public adsb.fi geographic endpoint every
 ten seconds. The query radius covers the configured airport/KML overview. For aircraft that
@@ -621,6 +628,7 @@ excluded. The score is an indicator of code quality, not aviation safety or weat
 - NOAA GOES-19 GLM and [Iowa Environmental Mesonet](https://mesonet.agron.iastate.edu/) NEXRAD mosaic
 - [ATIS Relay](https://atisrelay.com/) (optional personal key and account)
 - [adsb.fi](https://adsb.fi/) (best-effort aircraft data)
+- [US Census Bureau geographic lookup](https://geocoding.geo.census.gov/) (US city/state labels for single-aircraft following)
 - [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and public tile usage policy
 
 Data may be delayed, incomplete, estimated, geographically limited or unavailable. Always obtain and
