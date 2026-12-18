@@ -2702,8 +2702,8 @@ def draw_aircraft_sprite(canvas,x,y,size,track,ac,fill,outline,tag,holiday=None)
     """Draw bundled PNG aircraft artwork; use a position dot if unavailable."""
     raw = canvas.canvas if isinstance(canvas, DimDrawing) else canvas
     if track is not None and hasattr(raw,"tk"):
-        import tkinter as tk
         try:
+            import tkinter as tk
             brightness = canvas.brightness if isinstance(canvas, DimDrawing) else 1.0
             kind = "sleigh" if holiday else aircraft_asset_kind(ac)
             color = "#e53935" if holiday else fill
@@ -2723,6 +2723,9 @@ def draw_aircraft_sprite(canvas,x,y,size,track,ac,fill,outline,tag,holiday=None)
                 cache.popitem(last=False)
             canvas.create_image(x,y,image=image,anchor="center",tags=(tag,holiday.SLEIGH_TAG) if holiday else tag)
             return
+        except ImportError:
+            # Headless runners may have no Tkinter; keep the drawing fallback.
+            pass
         except (OSError,ValueError,RuntimeError,AttributeError,TypeError,tk.TclError,struct.error,zlib.error):
             pass
     canvas.create_oval(x-size/2,y-size/2,x+size/2,y+size/2,fill=fill,outline=outline,

@@ -925,7 +925,18 @@ def run_tests():
             return self.label
     radar.place_lookup=PlaceFixture()
     following_ac=dict(flights[0],lat=LAT,lon=LON)
-    radar.render(0,0,1280,720,[following_ac],stamp,False,reveal=False)
+    # The CI runner has no Tkinter; the fake canvas still exposes tk.call.
+    # Force the missing-module case even when testing on a desktop with Tk.
+    missing=object()
+    saved_tk=sys.modules.get("tkinter",missing)
+    try:
+        sys.modules["tkinter"]=None
+        radar.render(0,0,1280,720,[following_ac],stamp,False,reveal=False)
+    finally:
+        if saved_tk is missing:
+            sys.modules.pop("tkinter",None)
+        else:
+            sys.modules["tkinter"]=saved_tk
     assert "Location unavailable" in radar.canvas.texts
     radar.canvas.texts.clear()
     radar.place_lookup.label="Example City, NY"
