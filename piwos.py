@@ -2248,7 +2248,13 @@ def following_location_lines(aircraft,following,place):
     lat,lon=number(ac.get("lat"),-90,90),number(ac.get("lon"),-180,180)
     if lat is None or lon is None:
         return None
-    return place or "Location unavailable", f"{OBSERVATIONS.distance_nm(LAT,LON,lat,lon):.1f} NM from {AIRPORT_ID}"
+    direction,distance=aircraft_relative_position(lat,lon)
+    word={"N":"north","NE":"northeast","E":"east","SE":"southeast",
+          "S":"south","SW":"southwest","W":"west","NW":"northwest"}[direction]
+    rounded=f"{distance:.1f}"
+    # A position rounding to zero has no useful compass direction.
+    relation="from" if rounded=="0.0" else f"{word} of"
+    return place or "Location unavailable", f"{rounded} NM {relation} {AIRPORT_ID}"
 
 
 def map_xy(view, w, h, lat, lon):

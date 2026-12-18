@@ -603,8 +603,15 @@ def run_tests():
     assert census_place_label(geography())=="NY"
     assert census_place_label({"result":{"geographies":{}}}) is None
     ac=dict(flights[0],lat=LAT+1,lon=LON)
-    assert following_location_lines([ac],ac["reg"],"Example City, NY")==("Example City, NY",f"60.0 NM from {AIRPORT_ID}")
+    assert following_location_lines([ac],ac["reg"],"Example City, NY")==("Example City, NY",f"60.0 NM north of {AIRPORT_ID}")
     assert following_location_lines([dict(ac,lat=LAT)],ac["reg"],None)==("Location unavailable",f"0.0 NM from {AIRPORT_ID}")
+    for dlat,dlon,word in ((1,0,"north"),(1,1,"northeast"),(0,1,"east"),
+                           (-1,1,"southeast"),(-1,0,"south"),(-1,-1,"southwest"),
+                           (0,-1,"west"),(1,-1,"northwest")):
+        contact=dict(ac,lat=LAT+dlat,lon=LON+dlon)
+        distance=OBSERVATIONS.distance_nm(LAT,LON,contact["lat"],contact["lon"])
+        expected=f"{distance:.1f} NM {word} of {AIRPORT_ID}"
+        assert following_location_lines([contact],contact["reg"],None)==("Location unavailable",expected)
     for group,follow in (([],None),([ac],None),([ac,flights[1]],ac["reg"]),
                          ([dict(ac,lat=None)],ac["reg"])):
         assert following_location_lines(group,follow,"Example City, NY") is None
@@ -618,7 +625,7 @@ def run_tests():
         other=dict(ac,lat=35.0,lon=-97.0)
         assert following_location_lines([other],other["reg"],"Example City, OK")==("Example City, OK","0.0 NM from 9ZZ")
         other=dict(other,lat=36.0)
-        assert following_location_lines([other],other["reg"],None)==("Location unavailable","60.0 NM from 9ZZ")
+        assert following_location_lines([other],other["reg"],None)==("Location unavailable","60.0 NM north of 9ZZ")
     finally:
         app_globals.update(zip(("LAT","LON","AIRPORT_ID"),original_airport))
 
@@ -673,7 +680,7 @@ def run_tests():
                 map_overlays(mock,width,height,[ac],view,stamp,dark,mini,complete,True,
                              overlay=overlay,following=reg,following_place="Example City, NY")
                 city_text="Example City, NY"
-                distance_text=f"60.0 NM from {AIRPORT_ID}"
+                distance_text=f"60.0 NM north of {AIRPORT_ID}"
                 assert city_text in mock.texts and distance_text in mock.texts
                 (x,y),anchor=mock.positions[distance_text]
                 assert width*.75<x<width and height*.6<y<height and anchor=="se"

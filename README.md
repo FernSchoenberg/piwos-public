@@ -388,7 +388,7 @@ map zoom or make up positions. Some pins may not fit on a small or crowded scree
 aircraft will still be listed in the full radar roster.
 
 When PIWOS zooms in to follow exactly one watched aircraft, the bottom-right card shows
-its city/state and straight-line distance in nautical miles from **your configured airport**.
+its city/state, straight-line distance in nautical miles, and compass direction from **your configured airport**.
 The location lookup uses the US Census Bureau's geographic service in the background
 (no API key); outside city limits it shows the county/state when available. Location
 names may be unavailable outside US coverage or when offline, but distance still updates
