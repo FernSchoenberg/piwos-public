@@ -1218,7 +1218,8 @@ def run_tests():
     for label in ("VISIBILITY", "CEILING", "TEMPERATURE", "DEW POINT", "ALTIMETER"):
         assert label+"*" not in relay_body, (label, relay_body)
     # A missing relay item falls back to the model and is marked individually.
-    partial_feed = Feed(partial, now, "OK")
+    partial_relay = parse_relay(json.dumps(dict(payload, transcript=payload["transcript"].replace("DEW POINT 10, ", ""))), now)
+    partial_feed = Feed(partial_relay, now, "OK")
     _, partial_body, partial_footer = report(a, b, now, relay=partial_feed)
     assert "VISIBILITY*" not in partial_body and "TEMPERATURE*" not in partial_body
     assert "DEW POINT*" in partial_body
