@@ -3585,7 +3585,7 @@ def parse_relay(payload, now):
     if re.search(r"\bWIND(?:S)?\s+CALM\b", t):
         vals["wind_speed"] = 0.0
     # Preserve usable items when speech recognition misses or mangles one field.
-    if all(vals.get(key) is None for key in ("temp", "dew", "vis", "altimeter", "ceiling")):
+    if all(vals.get(key) is None for key in ("temp", "dew", "vis", "altimeter", "ceiling", "wind_speed")):
         raise ValueError("No usable weather items in transcript")
     if vals["temp"] is not None and vals["dew"] is not None and vals["dew"] > vals["temp"] + 1:
         raise ValueError("Inconsistent temperature/dew point")
