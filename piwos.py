@@ -3584,8 +3584,11 @@ def parse_relay(payload, now):
         vals["ceiling"] = clear_limit
     if re.search(r"\bWIND(?:S)?\s+CALM\b", t):
         vals["wind_speed"] = 0.0
-    if any(v is None for v in vals.values()) or vals["dew"] > vals["temp"] + 1:
-        raise ValueError("Incomplete or inconsistent transcript")
+    # Preserve usable items when speech recognition misses or mangles one field.
+    if all(vals.get(key) is None for key in ("temp", "dew", "vis", "altimeter", "ceiling")):
+        raise ValueError("No usable weather items in transcript")
+    if vals["temp"] is not None and vals["dew"] is not None and vals["dew"] > vals["temp"] + 1:
+        raise ValueError("Inconsistent temperature/dew point")
     vals.update(cache_time=valid,transcript=transcript)
     return Sample(spoken, vals)
 
@@ -3678,10 +3681,7 @@ def relay_weather_family(transcript):
 
 
 def relay_crosscheck(relay, values, category, now):
-    """Use local AWOS-derived values only when recent and consistent with models.
-    Keep flight-category and wind direction from the model (true vs magnetic).
-    Require agreement rather than blindly trusting automated speech recognition.
-    """
+    """Merge a fresh relay report field by field, retaining model values otherwise."""
     if relay is None:
         return values, "ATIS Relay: not configured", False
     sample = relay.sample
@@ -3690,27 +3690,41 @@ def relay_crosscheck(relay, values, category, now):
     awos = sample.values
     if not relay_fresh(sample.valid, now) or not relay_fresh(awos.get("cache_time", sample.valid), now):
         return values, "ATIS Relay: report stale", False
-    if category == "UNKNOWN" or flight_category(awos["ceiling"], awos["vis"]) != category:
-        return values, "ATIS Relay: category differs; verify AWOS", False
-    observed_weather = relay_weather_family(awos.get("transcript", ""))
-    model_weather = model_weather_family(values.get("weather_code"))
-    if observed_weather is not None and model_weather is not None and observed_weather != model_weather:
-        return values, "ATIS Relay: weather code differs; verify AWOS", False
-    limits = {"temp": 4, "dew": 4, "altimeter": .12, "vis": 4,
-              "wind_speed": 12, "ceiling": 3000}
+
+    limits = {"temp": 4, "dew": 4, "altimeter": .12, "vis": 4, "ceiling": 3000}
+    accepted, rejected = [], []
+    has_category = awos.get("ceiling") is not None and awos.get("vis") is not None
+    category_conflict = (has_category and category != "UNKNOWN"
+                         and flight_category(awos["ceiling"], awos["vis"]) != category)
+    blocked = {"vis", "ceiling"} if category == "UNKNOWN" or category_conflict else set()
+    if category_conflict:
+        rejected.extend(key for key in ("vis", "ceiling") if awos.get(key) is not None)
+
     for key, limit in limits.items():
-        old, new = values.get(key), awos[key]
-        # Respect a clear-below limit reported by this station, not a fixed sensor range.
-        cap = (awos["ceiling"] if key=="ceiling" and awos.get("clear_below") else awos["vis"] if key=="vis" and awos["vis"]>=10 else float("inf"))
-        if old is None or abs(min(old, cap) - min(new, cap)) > limit:
-            return values, "ATIS Relay: weather differs; verify AWOS", False
+        new = awos.get(key)
+        if new is None or key in blocked:
+            continue
+        old = values.get(key)
+        cap = (awos["ceiling"] if key == "ceiling" and awos.get("clear_below")
+               else awos["vis"] if key == "vis" and awos["vis"] >= 10 else float("inf"))
+        if old is not None and abs(min(old, cap) - min(new, cap)) <= limit:
+            accepted.append(key)
+        else:
+            rejected.append(key)
+
+    if not accepted:
+        details = "/".join(dict.fromkeys(rejected))
+        return values, "ATIS Relay: " + (details + " not used; model retained" if details else "no verified items"), False
+
     result = values.copy()
-    # Only replace values explicitly parsed and validated in the report.
-    # Keep wind and the weather icon/cloud percentage from the models.
-    for key in ("temp", "dew", "altimeter", "vis", "ceiling"):
+    for key in accepted:
         result[key] = awos[key]
-    result["relay_clear_below"] = awos.get("clear_below", False)
-    return result, f"ATIS Relay: matched {sample.valid:%H%M}Z (temp/dew/alt/vis/ceiling)", True
+    result["relay_clear_below"] = bool(awos.get("clear_below")) and "ceiling" in accepted
+    result["relay_used_fields"] = tuple(accepted)
+    status = f"ATIS Relay: matched {sample.valid:%H%M}Z (" + "/".join(accepted) + ")"
+    if rejected:
+        status += "; model retained " + "/".join(dict.fromkeys(rejected))
+    return result, status, True
 
 def display_state(rtma, meteo, now):
     r = rtma.sample if fresh(rtma.sample, now) else None
@@ -3901,15 +3915,18 @@ def report(rtma, meteo, now, demo=False, rounded=True, relay=None, repo_updated=
     if direct and v.get("visibility_prefix") and v["vis"] is not None:
         visibility=v["visibility_prefix"]+f"{v['vis']:.3g} SM"
     # AWOS-style order, with supplementary cloud-cover percentage alongside sky.
+    relay_fields = set(v.get("relay_used_fields", ()))
+    def source_mark(field, label):
+        return label + ("*" if relay_used and field not in relay_fields else "")
     rows = [
-        ("WIND", wind),
-        ("VISIBILITY", visibility),
-        ("PRESENT WEATHER", weather),
-        ("CEILING" if relay_used or direct else "CEILING (EST.)", ceiling),
-        ("CLOUD COVER (EST.)" if direct else "CLOUD COVER", printable(v["cloud"], ".0f", "%")),
-        ("TEMPERATURE", rounded_reading(v["temp"], "°C", rounded)),
-        ("DEW POINT", rounded_reading(v["dew"], "°C", rounded)),
-        ("ALTIMETER" if relay_used or direct else "ALTIMETER (EST.)", printable(v["altimeter"], ".2f", " inHg")),
+        (source_mark("wind_speed", "WIND"), wind),
+        (source_mark("vis", "VISIBILITY"), visibility),
+        (source_mark("weather_code", "PRESENT WEATHER"), weather),
+        (source_mark("ceiling", "CEILING" if "ceiling" in relay_fields or direct else "CEILING (EST.)"), ceiling),
+        (source_mark("cloud", "CLOUD COVER (EST.)" if direct else "CLOUD COVER"), printable(v["cloud"], ".0f", "%")),
+        (source_mark("temp", "TEMPERATURE"), rounded_reading(v["temp"], "°C", rounded)),
+        (source_mark("dew", "DEW POINT"), rounded_reading(v["dew"], "°C", rounded)),
+        (source_mark("altimeter", "ALTIMETER" if "altimeter" in relay_fields or direct else "ALTIMETER (EST.)"), printable(v["altimeter"], ".2f", " inHg")),
     ]
     body = "\n".join(f"{label:<18} {value}" for label, value in rows)
     if updated is None:
@@ -3947,6 +3964,8 @@ def report(rtma, meteo, now, demo=False, rounded=True, relay=None, repo_updated=
     if relay_line:
         footer.append(relay_line)
     footer.append("Wind direction referenced to true north")
+    if relay_used and any("*" in label for label, _ in rows):
+        footer.append("* Not from ATIS relay; from model/other observation")
     footer.append(f"FLIGHT CATEGORY AT {station}, NOT {AIRPORT_ID}" if station else
                   "AIRPORT OBSERVATION · VERIFY OFFICIAL BRIEFING" if direct else
                   "RELAY + MODEL - NOT AN OFFICIAL METAR" if relay_used else "ESTIMATES - NOT AN OFFICIAL METAR")
