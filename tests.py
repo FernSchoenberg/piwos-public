@@ -1211,10 +1211,14 @@ def run_tests():
     _, relay_body, relay_footer = report(a, b, now, relay=Feed(relay_sample, now, "OK"),
                                       internet=Feed(None, now, "Connected"))
     assert "(EST.)" not in relay_body and "Internet: Connected" in relay_footer
+    assert "WIND*" in relay_body and "PRESENT WEATHER*" in relay_body and "CLOUD COVER*" in relay_body
+    assert "* Not from ATIS relay" in relay_footer
     assert "(EST.)" in report(a, b, now)[1]
     assert "RELAY + MODEL" in relay_footer
-    assert relay_crosscheck(Feed(relay_sample, now, "OK"), values, "IFR", now)[2] is False
-    assert not relay_crosscheck(Feed(relay_sample, now, "OK"), {**values, "temp": 35}, category, now)[2]
+    category_mismatch, _, active = relay_crosscheck(Feed(relay_sample, now, "OK"), values, "IFR", now)
+    assert active and category_mismatch["temp"] == 18
+    mixed, _, active = relay_crosscheck(Feed(relay_sample, now, "OK"), {**values, "temp": 35}, category, now)
+    assert active and mixed["temp"] == 35 and mixed["dew"] == 10
     # The 30-minute cutoff applies both to API fetches and to a running UI,
     # including to the timestamp of the observation rather than cache alone.
     boundary = now + dt.timedelta(minutes=29)
@@ -1250,18 +1254,24 @@ def run_tests():
         assert relay_crosscheck(spoken_feed,dict(values,weather_code=matching),category,now)[2]
         original = dict(values,weather_code=differing)
         result, reason, used = relay_crosscheck(spoken_feed,original,category,now)
-        assert not used and result == original and "weather code differs" in reason
+        assert used and result["weather_code"] == original["weather_code"]
+        assert "RELAY + MODEL" in report(a, b, now, relay=spoken_feed)[2]
     assert relay_weather_family("CLEAR BELOW 12,000. REMARKS RAIN.") is None
     assert relay_weather_family("NO RAIN.") is None
     stale = {**payload, "transcript_valid_time": now.timestamp()-3600}
-    for bad in (stale, {**payload, "airport": {"faa_loc_id": "KXXX"}},
-                {**payload, "transcript": payload["transcript"].replace("VISIBILITY 10", "VISIBILITY 1 1/2")}):
+    for bad in (stale, {**payload, "airport": {"faa_loc_id": "KXXX"}}):
         try:
             parse_relay(json.dumps(bad), now)
         except ValueError:
             pass
         else:
             raise AssertionError("Invalid relay accepted")
+    partial = parse_relay(json.dumps(dict(
+        payload, transcript=payload["transcript"].replace("DEW POINT 10, ", ""))), now)
+    assert partial.values["temp"] == 18 and partial.values["dew"] is None
+    malformed = parse_relay(json.dumps(dict(
+        payload, transcript=payload["transcript"].replace("VISIBILITY 10", "VISIBILITY 1 1/2"))), now)
+    assert malformed.values["vis"] is None and malformed.values["temp"] == 18
     for text in (payload["transcript"].replace("2104Z", ""), payload["transcript"].replace("2104Z", "1700Z")):
         try:
             parse_relay(json.dumps({**payload, "transcript": text}), now)
