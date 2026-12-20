@@ -1213,6 +1213,18 @@ def run_tests():
     assert "(EST.)" not in relay_body and "Internet: Connected" in relay_footer
     assert "WIND*" in relay_body and "PRESENT WEATHER*" in relay_body and "CLOUD COVER*" in relay_body
     assert "* Not from ATIS relay" in relay_footer
+    # Relay-sourced fields stay unmarked; model-sourced fields are marked.
+    assert "WIND*" in relay_body and "PRESENT WEATHER*" in relay_body and "CLOUD COVER*" in relay_body
+    for label in ("VISIBILITY", "CEILING", "TEMPERATURE", "DEW POINT", "ALTIMETER"):
+        assert label+"*" not in relay_body, (label, relay_body)
+    # A missing relay item falls back to the model and is marked individually.
+    partial_feed = Feed(partial, now, "OK")
+    _, partial_body, partial_footer = report(a, b, now, relay=partial_feed)
+    assert "VISIBILITY*" not in partial_body and "TEMPERATURE*" not in partial_body
+    assert "DEW POINT*" in partial_body
+    assert "* Not from ATIS relay" in partial_footer
+    _, model_body, model_footer = report(a, b, now)
+    assert "*" not in model_body and "* Not from ATIS relay" not in model_footer
     assert "(EST.)" in report(a, b, now)[1]
     assert "RELAY + MODEL" in relay_footer
     category_mismatch, _, active = relay_crosscheck(Feed(relay_sample, now, "OK"), values, "IFR", now)
