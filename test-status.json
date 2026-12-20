@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "label": "PIWOS Tests",
-  "message": "running",
-  "color": "yellow"
+  "message": "passing",
+  "color": "#216E45"
 }
